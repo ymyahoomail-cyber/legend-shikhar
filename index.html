@@ -179,9 +179,10 @@
   .ctrl-row { display: grid; gap: 8px; }
   .ctrl-2 { grid-template-columns: 1fr 1fr; }
   .ctrl-mid { grid-template-columns: 1.5fr 0.75fr 0.75fr 1.1fr; align-items: center; }
-  .ctrl-bo { grid-template-columns: 1fr 1fr; align-items: center; }
+  .ctrl-bo { grid-template-columns: 1.6fr 0.9fr; align-items: center; }
   @media (max-width: 520px) {
     .ctrl-mid { grid-template-columns: 1fr 1fr; }
+    .ctrl-bo { grid-template-columns: 1fr; }
   }
   .btn {
     background: rgba(255,255,255,0.07);
@@ -194,6 +195,12 @@
     font-size: 12px;
     text-align: center;
     box-shadow: inset 0 1px 0 rgba(255,255,255,0.1);
+  }
+  .btn-sm {
+    padding: 7px 9px;
+    font-size: 11px;
+    flex: 0 0 auto;
+    border-radius: 8px;
   }
   .btn-pearl {
     background: linear-gradient(180deg, var(--pearl-top), var(--pearl-bot));
@@ -223,6 +230,8 @@
   }
   .param-box span { color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap; }
   .param-box input { border: none; background: transparent; padding: 8px 2px; }
+  .time-wrap { display: flex; align-items: center; gap: 6px; }
+  .time-wrap .param-box { flex: 1; }
   input[type="file"] { display: none; }
   .status { font-size: 11px; color: #94a3b8; text-align: center; margin-top: 2px; }
 
@@ -293,7 +302,7 @@
     <div>
       <div class="title">Legend Shikhar</div>
       <div class="badges-row">
-        <span class="badge">IST • No Charts • GitHub + Live</span>
+        <span class="badge">IST • No Charts • GitHub + 10k Live</span>
         <span class="badge" id="dataCount">Rows: 0</span>
       </div>
     </div>
@@ -323,11 +332,11 @@
   <div class="controls">
     <div class="ctrl-row ctrl-2">
       <label class="btn">Upload CSV<input type="file" id="csvInput" accept=".csv" multiple></label>
-      <button class="btn" id="fetchLiveBtn">Refresh Live (BTC/ETH)</button>
+      <button class="btn" id="fetchLiveBtn">Refresh Live 10k (BTC/ETH)</button>
     </div>
     <div class="ctrl-row ctrl-mid">
       <select id="strategySel">
-        <option value="breakout530">5:30 Breakout (CTC / 1:1 / 1:1.5)</option>
+        <option value="breakout530">Time Breakout (CTC / 1:1 / 1:1.5)</option>
         <option value="supertrend">Supertrend</option>
         <option value="ema">EMA Crossover</option>
         <option value="rsi">RSI Reversal</option>
@@ -337,7 +346,11 @@
       <button class="btn btn-pearl" id="runBtn">Run Backtest</button>
     </div>
     <div class="ctrl-row ctrl-bo" id="boOptions">
-      <div class="param-box"><span>Ref Time (IST):</span><input type="time" id="refTime" value="05:30"></div>
+      <div class="time-wrap">
+        <button class="btn btn-sm" id="timeMinus30">-30m</button>
+        <div class="param-box"><span>Ref (IST):</span><input type="time" id="refTime" value="05:30" step="1800"></div>
+        <button class="btn btn-sm" id="timePlus30">+30m</button>
+      </div>
       <div class="param-box"><span>Max Wait Candles:</span><input type="number" id="maxWait" value="12" min="1" max="100"></div>
     </div>
     <div class="ctrl-row ctrl-2">
@@ -427,16 +440,33 @@ function toIST(ms) {
   return new Date(ms + 5.5 * 3600 * 1000).toISOString().replace("T", " ").slice(0, 19);
 }
 
-async function fetchBinanceLive(symName, tf) {
+// Binance Pagination: up to 10,000 candles
+async function fetchBinanceLive(symName, tf, targetCount = 10000) {
   if (symName !== "BTCUSD" && symName !== "ETHUSD") return [];
   const map = { "1m":"1m","5m":"5m","15m":"15m","30m":"30m","1h":"1h","2h":"2h","4h":"4h","1d":"1d","1wk":"1w","1mo":"1M" };
   const sym = symName === "BTCUSD" ? "BTCUSDT" : "ETHUSDT";
-  try {
-    const r = await fetch(`https://api.binance.com/api/v3/klines?symbol=${sym}&interval=${map[tf]}&limit=1000`);
-    const data = await r.json();
-    if (!Array.isArray(data)) return [];
-    return data.map(k => ({ t: toIST(k[0]), o:+k[1], h:+k[2], l:+k[3], c:+k[4], v:+k[5] }));
-  } catch { return []; }
+  const interval = map[tf];
+  let all = [];
+  let endTime = null;
+  const maxBatches = Math.ceil(targetCount / 1000);
+
+  for (let b = 0; b < maxBatches; b++) {
+    setStatus(`Fetching ${symName} ${tf} from Binance... (${all.length}/${targetCount})`);
+    let url = `https://api.binance.com/api/v3/klines?symbol=${sym}&interval=${interval}&limit=1000`;
+    if (endTime) url += `&endTime=${endTime}`;
+    try {
+      const r = await fetch(url);
+      const data = await r.json();
+      if (!Array.isArray(data) || !data.length) break;
+      const batch = data.map(k => ({ t: toIST(k[0]), o:+k[1], h:+k[2], l:+k[3], c:+k[4], v:+k[5] }));
+      all = batch.concat(all);
+      endTime = data[0][0] - 1;
+      if (data.length < 1000) break;
+    } catch {
+      break;
+    }
+  }
+  return all;
 }
 
 async function loadFromGitHub(symName, tf) {
@@ -450,15 +480,16 @@ async function loadFromGitHub(symName, tf) {
 
 async function loadCurrent() {
   const key = `${curSym}_${curTf}`;
-  setStatus(`Loading ${key} from GitHub...`);
+  setStatus(`Loading ${key}...`);
   let rows = await loadFromGitHub(curSym, curTf);
   if (!rows.length) rows = await getDB(key);
   let sourceLabel = rows.length ? "GitHub CSV" : "No CSV";
+
   if (curSym === "BTCUSD" || curSym === "ETHUSD") {
-    const live = await fetchBinanceLive(curSym, curTf);
+    const live = await fetchBinanceLive(curSym, curTf, 10000);
     if (live.length) {
       rows = mergeRows(rows, live);
-      sourceLabel = sourceLabel === "GitHub CSV" ? "GitHub + Live Binance" : "Live Binance";
+      sourceLabel = sourceLabel === "GitHub CSV" ? "GitHub + Live Binance 10k" : "Live Binance 10k";
     }
   }
   curRows = rows;
@@ -468,11 +499,28 @@ async function loadCurrent() {
     setStatus(`Loaded ${key} (${curRows.length} IST rows) • Source: ${sourceLabel}`);
     showRaw ? renderRaw() : runBacktest();
   } else {
-    setStatus(`No data found for ${key}. Upload ${key}_IST.csv to GitHub or use Refresh Live for BTC/ETH.`);
+    setStatus(`No data found for ${key}. Upload ${key}_IST.csv to GitHub.`);
     document.getElementById("thead").innerHTML = "";
     document.getElementById("tbody").innerHTML = "";
   }
 }
+
+// -30m / +30m Time Adjuster
+function shiftRefTime(deltaMin) {
+  const el = document.getElementById("refTime");
+  const val = el.value || "05:30";
+  const [h, m] = val.split(":").map(Number);
+  let total = (h * 60 + m + deltaMin) % 1440;
+  if (total < 0) total += 1440;
+  const nh = String(Math.floor(total / 60)).padStart(2, "0");
+  const nm = String(total % 60).padStart(2, "0");
+  el.value = `${nh}:${nm}`;
+  runBacktest();
+}
+
+document.getElementById("timeMinus30").onclick = () => shiftRefTime(-30);
+document.getElementById("timePlus30").onclick = () => shiftRefTime(30);
+document.getElementById("refTime").addEventListener("change", runBacktest);
 
 document.getElementById("strategySel").addEventListener("change", () => {
   const isBo = document.getElementById("strategySel").value === "breakout530";
@@ -510,15 +558,14 @@ document.getElementById("tfTabs").addEventListener("click", e => {
 
 document.getElementById("fetchLiveBtn").addEventListener("click", async () => {
   if (curSym !== "BTCUSD" && curSym !== "ETHUSD") {
-    return setStatus("Live Binance sync is for BTCUSD & ETHUSD only. XAUUSD/USOIL load from GitHub CSV.");
+    return setStatus("Live Binance 10k sync is for BTCUSD & ETHUSD only. XAUUSD/USOIL load from GitHub CSV.");
   }
-  setStatus(`Syncing live candles for ${curSym} ${curTf}...`);
-  const live = await fetchBinanceLive(curSym, curTf);
+  const live = await fetchBinanceLive(curSym, curTf, 10000);
   if (!live.length) return setStatus("Live fetch failed.");
   curRows = mergeRows(curRows, live);
   await saveDB(`${curSym}_${curTf}`, curRows);
   document.getElementById("dataCount").textContent = `Rows: ${curRows.length}`;
-  setStatus(`Synced! Total ${curRows.length} IST rows (GitHub + Live Binance).`);
+  setStatus(`Synced! Total ${curRows.length} IST rows (GitHub + Live Binance 10k).`);
   showRaw ? renderRaw() : runBacktest();
 });
 
@@ -558,20 +605,39 @@ function calcSupertrend(rows, period, mult) {
   return dir;
 }
 
+function getTfMinutes(tf) {
+  const m = { "1m":1,"5m":5,"15m":15,"30m":30,"1h":60,"2h":120,"4h":240,"1d":1440,"1wk":10080,"1mo":43200 };
+  return m[tf] || 60;
+}
+function hhmmToMin(s) {
+  const [h, m] = s.split(":").map(Number);
+  return h * 60 + m;
+}
+function isTimeMatch(candleHHMM, refHHMM, tfMin) {
+  if (candleHHMM === refHHMM) return true;
+  if (tfMin >= 1440) return true;
+  const cMin = hhmmToMin(candleHHMM);
+  const rMin = hhmmToMin(refHHMM);
+  // Match if ref time falls inside this candle's interval
+  const end = cMin + tfMin;
+  if (end <= 1440) return rMin >= cMin && rMin < end;
+  return rMin >= cMin || rMin < (end % 1440);
+}
+
 function runBreakout530() {
   const refTime = document.getElementById("refTime").value || "05:30";
   const maxWait = Math.max(1, +document.getElementById("maxWait").value || 12);
+  const tfMin = getTfMinutes(curTf);
   const trades = [];
 
   for (let i = 0; i < curRows.length - 1; i++) {
     const r = curRows[i];
     const hhmm = r.t.slice(11, 16);
-    if (hhmm !== refTime) continue;
+    if (!isTimeMatch(hhmm, refTime, tfMin)) continue;
 
     const high = r.h, low = r.l, size = high - low;
     if (size <= 0) continue;
 
-    // Wait for breakout on subsequent candles
     let side = null, entryIdx = -1, entryPrice = 0;
     for (let j = i + 1; j < Math.min(curRows.length, i + 1 + maxWait); j++) {
       const c = curRows[j];
@@ -580,7 +646,6 @@ function runBreakout530() {
       if (brokeHigh && !brokeLow) { side = "CALL"; entryIdx = j; entryPrice = high; break; }
       if (brokeLow && !brokeHigh) { side = "PUT"; entryIdx = j; entryPrice = low; break; }
       if (brokeHigh && brokeLow) {
-        // Conservative tie-break using close direction
         side = c.c >= c.o ? "CALL" : "PUT";
         entryIdx = j;
         entryPrice = side === "CALL" ? high : low;
