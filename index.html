@@ -353,31 +353,8 @@
 </div>
 
 <script>
-// Auth Lock
 const AUTH_ID = "karyakarta";
 const AUTH_PASS = "Legendgold";
-
-function showApp() {
-  document.getElementById("lockScreen").style.display = "none";
-  document.getElementById("appContent").style.display = "block";
-  openDB().then(loadCurrent);
-}
-function tryUnlock() {
-  const id = document.getElementById("loginId").value.trim();
-  const pw = document.getElementById("loginPass").value;
-  if (id === AUTH_ID && pw === AUTH_PASS) {
-    sessionStorage.setItem("ls_unlocked", "1");
-    document.getElementById("loginErr").textContent = "";
-    showApp();
-  } else {
-    document.getElementById("loginErr").textContent = "Galat ID ya Password!";
-  }
-}
-document.getElementById("unlockBtn").onclick = tryUnlock;
-document.getElementById("loginPass").addEventListener("keydown", e => { if (e.key === "Enter") tryUnlock(); });
-document.getElementById("lockAppBtn").onclick = () => { sessionStorage.removeItem("ls_unlocked"); location.reload(); };
-if (sessionStorage.getItem("ls_unlocked") === "1") showApp();
-
 const DB_NAME = "LegendShikharDB", STORE = "csvs";
 let db, curSym = "BTCUSD", curTf = "1d", curRows = [], lastTrades = [], showRaw = false;
 
@@ -631,6 +608,27 @@ document.getElementById("exportBtn").onclick = () => {
   a.download = `${curSym}_${curTf}_trades_IST.csv`;
   a.click();
 };
+
+function showApp() {
+  document.getElementById("lockScreen").style.display = "none";
+  document.getElementById("appContent").style.display = "block";
+  openDB().then(loadCurrent);
+}
+function tryUnlock() {
+  const id = document.getElementById("loginId").value.trim();
+  const pw = document.getElementById("loginPass").value;
+  if (id === AUTH_ID && pw === AUTH_PASS) {
+    sessionStorage.setItem("ls_unlocked", "1");
+    document.getElementById("loginErr").textContent = "";
+    showApp();
+  } else {
+    document.getElementById("loginErr").textContent = "Galat ID ya Password!";
+  }
+}
+document.getElementById("unlockBtn").onclick = tryUnlock;
+document.getElementById("loginPass").addEventListener("keydown", e => { if (e.key === "Enter") tryUnlock(); });
+document.getElementById("lockAppBtn").onclick = () => { sessionStorage.removeItem("ls_unlocked"); location.reload(); };
+if (sessionStorage.getItem("ls_unlocked") === "1") showApp();
 </script>
 </body>
 </html>
