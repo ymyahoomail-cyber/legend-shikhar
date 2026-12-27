@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Legend Shikhar — Data & Backtest Viewer</title>
+<style>
+  :root {
+    --bg: #0f0a14;
+    --card: #1a1222;
+    --card2: #24192f;
+    --border: #332442;
+    --text: #f3edf7;
+    --muted: #9e8fb0;
+    --accent: #b366ff;
+    --green: #22c55e;
+    --red: #ef4444;
+    --yellow: #eab308;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 14px; font-size: 13px; }
+  .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .title { font-size: 18px; font-weight: 700; color: #fff; }
+  .badge { font-size: 11px; background: var(--card2); border: 1px solid var(--border); padding: 3px 8px; border-radius: 12px; color: var(--accent); margin-left: 6px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .btn { background: var(--card2); color: var(--text); border: 1px solid var(--border); padding: 6px 12px; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 12px; }
+  .btn.active { background: var(--accent); color: #0f0a14; border-color: var(--accent); }
+  .btn.green { background: #14532d; border-color: var(--green); color: #bbf7d0; }
+  .controls { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  select, input[type="number"] { background: var(--bg); color: var(--text); border: 1px solid var(--border); padding: 5px 8px; border-radius: 6px; font-size: 12px; }
+  input[type="file"] { display: none; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 12px; }
+  .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+  .kpi .label { color: var(--muted); font-size: 11px; margin-bottom: 4px; }
+  .kpi .val { font-size: 16px; font-weight: 700; }
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+  .table-wrap { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow-x: auto; margin-bottom: 12px; }
+  table { width: 100%; border-collapse: collapse; min-width: 600px; }
+  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); font-size: 12px; }
+  th { background: var(--card2); color: var(--muted); position: sticky; top: 0; }
+  .status { font-size: 11px; color: var(--yellow); margin-bottom: 8px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <span class="title">Legend Shikhar</span>
+    <span class="badge">IST • No Charts • Pure Data & Backtest</span>
+  </div>
+  <div id="dataCount" class="badge">Rows: 0</div>
+</div>
+
+<div class="tabs" id="symbolTabs">
+  <button class="btn active" data-sym="BTCUSD">BTCUSD</button>
+  <button class="btn" data-sym="ETHUSD">ETHUSD</button>
+  <button class="btn" data-sym="XAUUSD">XAUUSD</button>
+  <button class="btn" data-sym="USOIL">USOIL</button>
+</div>
+
+<div class="tabs" id="tfTabs">
+  <button class="btn" data-tf="1m">1m</button>
+  <button class="btn" data-tf="5m">5m</button>
+  <button class="btn" data-tf="15m">15m</button>
+  <button class="btn" data-tf="30m">30m</button>
+  <button class="btn" data-tf="1h">1h</button>
+  <button class="btn" data-tf="4h">4h</button>
+  <button class="btn active" data-tf="1d">1d</button>
+  <button class="btn" data-tf="1wk">1wk</button>
+  <button class="btn" data-tf="1mo">1mo</button>
+</div>
+
+<div class="controls">
+  <label class="btn green">
+    Upload CSV
+    <input type="file" id="csvInput" accept=".csv" multiple>
+  </label>
+  <button class="btn" id="fetchLiveBtn">Fetch Live (BTC/ETH)</button>
+  <select id="strategySel">
+    <option value="supertrend">Supertrend</option>
+    <option value="ema">EMA Crossover</option>
+    <option value="rsi">RSI Reversal</option>
+  </select>
+  <label>P1: <input type="number" id="p1" value="6" style="width:55px"></label>
+  <label>P2: <input type="number" id="p2" value="1.5" step="0.1" style="width:55px"></label>
+  <button class="btn active" id="runBtn">Run Backtest</button>
+  <button class="btn" id="exportBtn">Export Trades CSV</button>
+  <button class="btn" id="viewRawBtn">Raw IST Data</button>
+</div>
+
+<div class="status" id="statusMsg">Upload your *_IST.csv files from Legend_Shikhar_ALL_IST_DATA folder (saved automatically in browser IndexedDB).</div>
+
+<div class="kpis" id="kpis">
+  <div class="kpi"><div class="label">Trades</div><div class="val" id="kTrades">0</div></div>
+  <div class="kpi"><div class="label">Wins / Losses</div><div class="val" id="kWL">0 / 0</div></div>
+  <div class="kpi"><div class="label">Win %</div><div class="val" id="kWinPct">0%</div></div>
+  <div class="kpi"><div class="label">Total Return %</div><div class="val" id="kRet">0%</div></div>
+  <div class="kpi"><div class="label">Avg Trade %</div><div class="val" id="kAvg">0%</div></div>
+</div>
+
+<div class="table-wrap">
+  <table id="mainTable">
+    <thead id="thead"></thead>
+    <tbody id="tbody"></tbody>
+  </table>
+</div>
+
+<script>
+const DB_NAME = "LegendShikharDB", STORE = "csvs";
+let db, curSym = "BTCUSD", curTf = "1d", curRows = [], lastTrades = [], showRaw = false;
+
+const openDB = () => new Promise((res, rej) => {
+  const req = indexedDB.open(DB_NAME, 1);
+  req.onupgradeneeded = e => e.target.result.createObjectStore(STORE);
+  req.onsuccess = e => { db = e.target.result; res(db); };
+  req.onerror = rej;
+});
+const saveDB = (key, val) => new Promise(res => {
+  const tx = db.transaction(STORE, "readwrite");
+  tx.objectStore(STORE).put(val, key);
+  tx.oncomplete = res;
+});
+const getDB = key => new Promise(res => {
+  const tx = db.transaction(STORE, "readonly");
+  const req = tx.objectStore(STORE).get(key);
+  req.onsuccess = () => res(req.result || []);
+});
+
+function setStatus(msg) { document.getElementById("statusMsg").textContent = msg; }
+
+function parseCSV(text) {
+  const lines = text.trim().split(/\r?\n/);
+  if (lines.length < 2) return [];
+  const head = lines[0].toLowerCase().split(",");
+  const idx = name => head.findIndex(h => h.includes(name));
+  const iT = Math.max(0, idx("time") !== -1 ? idx("time") : idx("date"));
+  const iO = idx("open"), iH = idx("high"), iL = idx("low"), iC = idx("close"), iV = idx("vol");
+  const rows = [];
+  for (let i = 1; i < lines.length; i++) {
+    const c = lines[i].split(",");
+    if (c.length < 5) continue;
+    const o = +c[iO], h = +c[iH], l = +c[iL], cl = +c[iC];
+    if (isNaN(cl)) continue;
+    rows.push({ t: c[iT].trim(), o, h, l, c: cl, v: iV >= 0 ? (+c[iV] || 0) : 0 });
+  }
+  return rows;
+}
+
+async function loadCurrent() {
+  const key = `${curSym}_${curTf}`;
+  curRows = await getDB(key);
+  document.getElementById("dataCount").textContent = `Rows: ${curRows.length}`;
+  if (curRows.length) {
+    setStatus(`Loaded ${key} (${curRows.length} IST rows)`);
+    showRaw ? renderRaw() : runBacktest();
+  } else {
+    setStatus(`No saved CSV for ${key}. Upload ${key}_IST.csv or click Fetch Live for BTC/ETH.`);
+    document.getElementById("thead").innerHTML = "";
+    document.getElementById("tbody").innerHTML = "";
+  }
+}
+
+document.getElementById("csvInput").addEventListener("change", async e => {
+  const files = [...e.target.files];
+  let saved = 0;
+  for (const f of files) {
+    const text = await f.text();
+    const rows = parseCSV(text);
+    if (!rows.length) continue;
+    const m = f.name.match(/(BTCUSD|ETHUSD|XAUUSD|USOIL)_(1m|5m|15m|30m|1h|4h|1d|1wk|1mo)/i);
+    const key = m ? `${m[1].toUpperCase()}_${m[2].toLowerCase()}` : `${curSym}_${curTf}`;
+    await saveDB(key, rows);
+    saved++;
+  }
+  setStatus(`Saved ${saved} CSV file(s) permanently in browser.`);
+  loadCurrent();
+});
+
+document.getElementById("symbolTabs").addEventListener("click", e => {
+  if (!e.target.dataset.sym) return;
+  curSym = e.target.dataset.sym;
+  document.querySelectorAll("#symbolTabs .btn").forEach(b => b.classList.toggle("active", b === e.target));
+  loadCurrent();
+});
+document.getElementById("tfTabs").addEventListener("click", e => {
+  if (!e.target.dataset.tf) return;
+  curTf = e.target.dataset.tf;
+  document.querySelectorAll("#tfTabs .btn").forEach(b => b.classList.toggle("active", b === e.target));
+  loadCurrent();
+});
+
+function toIST(ms) {
+  return new Date(ms + 5.5 * 3600 * 1000).toISOString().replace("T", " ").slice(0, 19);
+}
+
+document.getElementById("fetchLiveBtn").addEventListener("click", async () => {
+  if (curSym !== "BTCUSD" && curSym !== "ETHUSD") {
+    return setStatus("Live Binance API is for BTCUSD & ETHUSD only. Use Upload CSV for XAUUSD/USOIL.");
+  }
+  const map = { "1m":"1m","5m":"5m","15m":"15m","30m":"30m","1h":"1h","4h":"4h","1d":"1d","1wk":"1w","1mo":"1M" };
+  const sym = curSym === "BTCUSD" ? "BTCUSDT" : "ETHUSDT";
+  setStatus(`Fetching live ${sym} ${curTf} from Binance...`);
+  try {
+    const r = await fetch(`https://api.binance.com/api/v3/klines?symbol=${sym}&interval=${map[curTf]}&limit=1000`);
+    const data = await r.json();
+    const rows = data.map(k => ({ t: toIST(k[0]), o:+k[1], h:+k[2], l:+k[3], c:+k[4], v:+k[5] }));
+    await saveDB(`${curSym}_${curTf}`, rows);
+    curRows = rows;
+    document.getElementById("dataCount").textContent = `Rows: ${rows.length}`;
+    setStatus(`Fetched ${rows.length} live IST candles for ${curSym} ${curTf}.`);
+    showRaw ? renderRaw() : runBacktest();
+  } catch (err) {
+    setStatus("Live fetch failed: " + err.message);
+  }
+});
+
+function calcEMA(arr, p) {
+  const k = 2 / (p + 1), out = [];
+  arr.forEach((v, i) => out.push(i === 0 ? v : v * k + out[i - 1] * (1 - k)));
+  return out;
+}
+
+function calcRSI(closes, p) {
+  const out = Array(closes.length).fill(50);
+  let g = 0, l = 0;
+  for (let i = 1; i < closes.length; i++) {
+    const d = closes[i] - closes[i - 1];
+    g = (g * (p - 1) + Math.max(0, d)) / p;
+    l = (l * (p - 1) + Math.max(0, -d)) / p;
+    out[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l);
+  }
+  return out;
+}
+
+function calcSupertrend(rows, period, mult) {
+  const dir = Array(rows.length).fill(1);
+  let ub = 0, lb = 0, prevClose = rows[0].c;
+  const trs = rows.map((r, i) => {
+    if (i === 0) return r.h - r.l;
+    return Math.max(r.h - r.l, Math.abs(r.h - rows[i - 1].c), Math.abs(r.l - rows[i - 1].c));
+  });
+  for (let i = 1; i < rows.length; i++) {
+    let atr = 0;
+    const start = Math.max(0, i - period + 1);
+    for (let j = start; j <= i; j++) atr += trs[j];
+    atr /= (i - start + 1);
+    const hl2 = (rows[i].h + rows[i].l) / 2;
+    let curUB = hl2 + mult * atr, curLB = hl2 - mult * atr;
+    ub = (curUB < ub || prevClose > ub) ? curUB : ub;
+    lb = (curLB > lb || prevClose < lb) ? curLB : lb;
+    if (dir[i - 1] === 1) dir[i] = rows[i].c < lb ? -1 : 1;
+    else dir[i] = rows[i].c > ub ? 1 : -1;
+    prevClose = rows[i].c;
+  }
+  return dir;
+}
+
+function runBacktest() {
+  showRaw = false;
+  if (curRows.length < 20) return;
+  const strat = document.getElementById("strategySel").value;
+  const p1 = +document.getElementById("p1").value || 6;
+  const p2 = +document.getElementById("p2").value || 1.5;
+  const closes = curRows.map(r => r.c);
+  const trades = [];
+  let inPos = false, entry = null;
+
+  let sigs = Array(curRows.length).fill(0);
+  if (strat === "supertrend") {
+    sigs = calcSupertrend(curRows, Math.max(2, Math.round(p1)), p2);
+  } else if (strat === "ema") {
+    const f = calcEMA(closes, Math.max(2, Math.round(p1)));
+    const s = calcEMA(closes, Math.max(3, Math.round(p2)));
+    sigs = closes.map((_, i) => f[i] > s[i] ? 1 : -1);
+  } else {
+    const rsi = calcRSI(closes, Math.max(2, Math.round(p1)));
+    sigs = rsi.map(v => v < 30 ? 1 : v > 70 ? -1 : 0);
+  }
+
+  for (let i = 1; i < curRows.length; i++) {
+    if (!inPos && sigs[i] === 1 && sigs[i - 1] !== 1) {
+      inPos = true; entry = { t: curRows[i].t, p: curRows[i].c };
+    } else if (inPos && sigs[i] === -1 && sigs[i - 1] !== -1) {
+      const ret = ((curRows[i].c - entry.p) / entry.p) * 100;
+      trades.push({ entryTime: entry.t, entryPrice: entry.p, exitTime: curRows[i].t, exitPrice: curRows[i].c, ret });
+      inPos = false;
+    }
+  }
+  lastTrades = trades;
+  const wins = trades.filter(t => t.ret > 0).length;
+  const losses = trades.length - wins;
+  const totRet = trades.reduce((a, b) => a + b.ret, 0);
+  const avg = trades.length ? totRet / trades.length : 0;
+
+  document.getElementById("kTrades").textContent = trades.length;
+  document.getElementById("kWL").textContent = `${wins} / ${losses}`;
+  document.getElementById("kWinPct").textContent = trades.length ? ((wins / trades.length) * 100).toFixed(2) + "%" : "0%";
+  const kRet = document.getElementById("kRet");
+  kRet.textContent = totRet.toFixed(2) + "%";
+  kRet.className = "val " + (totRet >= 0 ? "pos" : "neg");
+  document.getElementById("kAvg").textContent = avg.toFixed(2) + "%";
+
+  document.getElementById("thead").innerHTML = "<tr><th>#</th><th>Entry Time (IST)</th><th>Entry</th><th>Exit Time (IST)</th><th>Exit</th><th>Return %</th></tr>";
+  document.getElementById("tbody").innerHTML = trades.slice().reverse().map((t, i) => `
+    <tr>
+      <td>${trades.length - i}</td>
+      <td>${t.entryTime}</td>
+      <td>${t.entryPrice.toFixed(2)}</td>
+      <td>${t.exitTime}</td>
+      <td>${t.exitPrice.toFixed(2)}</td>
+      <td class="${t.ret >= 0 ? 'pos' : 'neg'}">${t.ret.toFixed(2)}%</td>
+    </tr>`).join("");
+}
+
+function renderRaw() {
+  showRaw = true;
+  document.getElementById("thead").innerHTML = "<tr><th>Time (IST)</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Volume</th></tr>";
+  document.getElementById("tbody").innerHTML = curRows.slice(-300).reverse().map(r => `
+    <tr><td>${r.t}</td><td>${r.o.toFixed(2)}</td><td>${r.h.toFixed(2)}</td><td>${r.l.toFixed(2)}</td><td>${r.c.toFixed(2)}</td><td>${r.v.toFixed(2)}</td></tr>`).join("");
+}
+
+document.getElementById("runBtn").onclick = runBacktest;
+document.getElementById("viewRawBtn").onclick = renderRaw;
+document.getElementById("exportBtn").onclick = () => {
+  if (!lastTrades.length) return;
+  const csv = ["EntryTime_IST,EntryPrice,ExitTime_IST,ExitPrice,ReturnPct",
+    ...lastTrades.map(t => `${t.entryTime},${t.entryPrice},${t.exitTime},${t.exitPrice},${t.ret.toFixed(4)}`)
+  ].join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = `${curSym}_${curTf}_trades_IST.csv`;
+  a.click();
+};
+
+openDB().then(loadCurrent);
+</script>
+</body>
+</html>
