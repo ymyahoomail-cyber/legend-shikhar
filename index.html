@@ -21,7 +21,79 @@
   }
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   body { background: var(--bg); color: var(--offwhite); padding: 14px; font-size: 13px; }
+
+  /* Lock Screen */
+  #lockScreen {
+    position: fixed;
+    inset: 0;
+    background: #000000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 9999;
+  }
+  .lock-card {
+    width: 100%;
+    max-width: 340px;
+    background: linear-gradient(160deg, rgba(255,255,255,0.10), rgba(255,255,255,0.03));
+    border: 1px solid rgba(245, 245, 240, 0.25);
+    border-radius: 16px;
+    padding: 24px 20px;
+    box-shadow: 0 0 30px rgba(245, 245, 240, 0.08), inset 0 1px 0 rgba(255,255,255,0.2);
+    text-align: center;
+  }
+  .lock-title {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--offwhite);
+    text-shadow: 0 0 12px rgba(245, 245, 240, 0.35);
+    margin-bottom: 6px;
+  }
+  .lock-sub {
+    font-size: 12px;
+    color: var(--offwhite-soft);
+    margin-bottom: 18px;
+    opacity: 0.85;
+  }
+  .lock-input {
+    width: 100%;
+    background: #050506;
+    color: var(--offwhite);
+    border: 1px solid rgba(245, 245, 240, 0.22);
+    border-radius: 9px;
+    padding: 11px 12px;
+    font-size: 14px;
+    margin-bottom: 12px;
+    outline: none;
+  }
+  .lock-input:focus {
+    border-color: var(--offwhite);
+    box-shadow: 0 0 8px rgba(245, 245, 240, 0.25);
+  }
+  .lock-btn {
+    width: 100%;
+    background: linear-gradient(145deg, #ffffff, #e6e6de);
+    color: #000000;
+    border: none;
+    border-radius: 9px;
+    padding: 11px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 0 14px rgba(245, 245, 240, 0.28);
+  }
+  .lock-err {
+    color: var(--red);
+    font-size: 12px;
+    margin-top: 10px;
+    min-height: 16px;
+  }
+
+  /* App UI */
+  #appContent { display: none; }
   .header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .header-right { display: flex; align-items: center; gap: 6px; }
   .title {
     font-size: 20px;
     font-weight: 800;
@@ -128,69 +200,118 @@
 </head>
 <body>
 
-<div class="header">
-  <div>
-    <span class="title">Legend Shikhar</span>
-    <span class="badge">IST • No Charts • GitHub + Live</span>
+<div id="lockScreen">
+  <div class="lock-card">
+    <div class="lock-title">Legend Shikhar</div>
+    <div class="lock-sub">Enter ID & Password to unlock</div>
+    <input type="text" id="loginId" class="lock-input" placeholder="ID" autocomplete="off">
+    <input type="password" id="loginPass" class="lock-input" placeholder="Password">
+    <button class="lock-btn" id="unlockBtn">Unlock</button>
+    <div class="lock-err" id="loginErr"></div>
   </div>
-  <div id="dataCount" class="badge">Rows: 0</div>
 </div>
 
-<div class="tabs" id="symbolTabs">
-  <button class="btn active" data-sym="BTCUSD">BTCUSD</button>
-  <button class="btn" data-sym="ETHUSD">ETHUSD</button>
-  <button class="btn" data-sym="XAUUSD">XAUUSD</button>
-  <button class="btn" data-sym="USOIL">USOIL</button>
-</div>
+<div id="appContent">
+  <div class="header">
+    <div>
+      <span class="title">Legend Shikhar</span>
+      <span class="badge">IST • No Charts • GitHub + Live</span>
+    </div>
+    <div class="header-right">
+      <div id="dataCount" class="badge">Rows: 0</div>
+      <button class="btn" id="lockAppBtn">Lock</button>
+    </div>
+  </div>
 
-<div class="tabs" id="tfTabs">
-  <button class="btn" data-tf="1m">1m</button>
-  <button class="btn" data-tf="5m">5m</button>
-  <button class="btn" data-tf="15m">15m</button>
-  <button class="btn" data-tf="30m">30m</button>
-  <button class="btn" data-tf="1h">1h</button>
-  <button class="btn" data-tf="4h">4h</button>
-  <button class="btn active" data-tf="1d">1d</button>
-  <button class="btn" data-tf="1wk">1wk</button>
-  <button class="btn" data-tf="1mo">1mo</button>
-</div>
+  <div class="tabs" id="symbolTabs">
+    <button class="btn active" data-sym="BTCUSD">BTCUSD</button>
+    <button class="btn" data-sym="ETHUSD">ETHUSD</button>
+    <button class="btn" data-sym="XAUUSD">XAUUSD</button>
+    <button class="btn" data-sym="USOIL">USOIL</button>
+  </div>
 
-<div class="controls">
-  <label class="btn upload-gloss">
-    Upload CSV
-    <input type="file" id="csvInput" accept=".csv" multiple>
-  </label>
-  <button class="btn" id="fetchLiveBtn">Refresh Live (BTC/ETH)</button>
-  <select id="strategySel">
-    <option value="supertrend">Supertrend</option>
-    <option value="ema">EMA Crossover</option>
-    <option value="rsi">RSI Reversal</option>
-  </select>
-  <label>P1: <input type="number" id="p1" value="6" style="width:55px"></label>
-  <label>P2: <input type="number" id="p2" value="1.5" step="0.1" style="width:55px"></label>
-  <button class="btn active" id="runBtn">Run Backtest</button>
-  <button class="btn" id="exportBtn">Export Trades CSV</button>
-  <button class="btn" id="viewRawBtn">Raw IST Data</button>
-</div>
+  <div class="tabs" id="tfTabs">
+    <button class="btn" data-tf="1m">1m</button>
+    <button class="btn" data-tf="5m">5m</button>
+    <button class="btn" data-tf="15m">15m</button>
+    <button class="btn" data-tf="30m">30m</button>
+    <button class="btn" data-tf="1h">1h</button>
+    <button class="btn" data-tf="4h">4h</button>
+    <button class="btn active" data-tf="1d">1d</button>
+    <button class="btn" data-tf="1wk">1wk</button>
+    <button class="btn" data-tf="1mo">1mo</button>
+  </div>
 
-<div class="status" id="statusMsg">Loading data automatically from GitHub...</div>
+  <div class="controls">
+    <label class="btn upload-gloss">
+      Upload CSV
+      <input type="file" id="csvInput" accept=".csv" multiple>
+    </label>
+    <button class="btn" id="fetchLiveBtn">Refresh Live (BTC/ETH)</button>
+    <select id="strategySel">
+      <option value="supertrend">Supertrend</option>
+      <option value="ema">EMA Crossover</option>
+      <option value="rsi">RSI Reversal</option>
+    </select>
+    <label>P1: <input type="number" id="p1" value="6" style="width:55px"></label>
+    <label>P2: <input type="number" id="p2" value="1.5" step="0.1" style="width:55px"></label>
+    <button class="btn active" id="runBtn">Run Backtest</button>
+    <button class="btn" id="exportBtn">Export Trades CSV</button>
+    <button class="btn" id="viewRawBtn">Raw IST Data</button>
+  </div>
 
-<div class="kpis" id="kpis">
-  <div class="kpi"><div class="label">Trades</div><div class="val" id="kTrades">0</div></div>
-  <div class="kpi"><div class="label">Wins / Losses</div><div class="val" id="kWL">0 / 0</div></div>
-  <div class="kpi"><div class="label">Win %</div><div class="val" id="kWinPct">0%</div></div>
-  <div class="kpi"><div class="label">Total Return %</div><div class="val" id="kRet">0%</div></div>
-  <div class="kpi"><div class="label">Avg Trade %</div><div class="val" id="kAvg">0%</div></div>
-</div>
+  <div class="status" id="statusMsg">Loading data automatically from GitHub...</div>
 
-<div class="table-wrap">
-  <table id="mainTable">
-    <thead id="thead"></thead>
-    <tbody id="tbody"></tbody>
-  </table>
+  <div class="kpis" id="kpis">
+    <div class="kpi"><div class="label">Trades</div><div class="val" id="kTrades">0</div></div>
+    <div class="kpi"><div class="label">Wins / Losses</div><div class="val" id="kWL">0 / 0</div></div>
+    <div class="kpi"><div class="label">Win %</div><div class="val" id="kWinPct">0%</div></div>
+    <div class="kpi"><div class="label">Total Return %</div><div class="val" id="kRet">0%</div></div>
+    <div class="kpi"><div class="label">Avg Trade %</div><div class="val" id="kAvg">0%</div></div>
+  </div>
+
+  <div class="table-wrap">
+    <table id="mainTable">
+      <thead id="thead"></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
 </div>
 
 <script>
+// Auth Lock
+const AUTH_ID = "karyakarta";
+const AUTH_PASS = "Legendgold";
+
+function showApp() {
+  document.getElementById("lockScreen").style.display = "none";
+  document.getElementById("appContent").style.display = "block";
+  openDB().then(loadCurrent);
+}
+
+function tryUnlock() {
+  const id = document.getElementById("loginId").value.trim();
+  const pw = document.getElementById("loginPass").value;
+  if (id === AUTH_ID && pw === AUTH_PASS) {
+    sessionStorage.setItem("ls_unlocked", "1");
+    document.getElementById("loginErr").textContent = "";
+    showApp();
+  } else {
+    document.getElementById("loginErr").textContent = "Galat ID ya Password!";
+  }
+}
+
+document.getElementById("unlockBtn").onclick = tryUnlock;
+document.getElementById("loginPass").addEventListener("keydown", e => { if (e.key === "Enter") tryUnlock(); });
+document.getElementById("lockAppBtn").onclick = () => {
+  sessionStorage.removeItem("ls_unlocked");
+  location.reload();
+};
+
+if (sessionStorage.getItem("ls_unlocked") === "1") {
+  showApp();
+}
+
 const DB_NAME = "LegendShikharDB", STORE = "csvs";
 let db, curSym = "BTCUSD", curTf = "1d", curRows = [], lastTrades = [], showRaw = false;
 
@@ -459,8 +580,6 @@ document.getElementById("exportBtn").onclick = () => {
   a.download = `${curSym}_${curTf}_trades_IST.csv`;
   a.click();
 };
-
-openDB().then(loadCurrent);
 </script>
 </body>
 </html>
