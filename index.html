@@ -84,7 +84,7 @@
   .lock-err { color: var(--red); font-size: 12px; margin-top: 10px; min-height: 16px; }
 
   /* App Header */
-  #appContent { display: none; max-width: 900px; margin: 0 auto; }
+  #appContent { display: none; max-width: 960px; margin: 0 auto; }
   .header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
   .title { font-size: 22px; font-weight: 800; color: #ffffff; letter-spacing: 0.2px; }
   .badges-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
@@ -178,8 +178,9 @@
   }
   .ctrl-row { display: grid; gap: 8px; }
   .ctrl-2 { grid-template-columns: 1fr 1fr; }
-  .ctrl-mid { grid-template-columns: 1.4fr 0.8fr 0.8fr 1.2fr; align-items: center; }
-  @media (max-width: 480px) {
+  .ctrl-mid { grid-template-columns: 1.5fr 0.75fr 0.75fr 1.1fr; align-items: center; }
+  .ctrl-bo { grid-template-columns: 1fr 1fr; align-items: center; }
+  @media (max-width: 520px) {
     .ctrl-mid { grid-template-columns: 1fr 1fr; }
   }
   .btn {
@@ -201,7 +202,7 @@
     font-weight: 700;
     box-shadow: 0 2px 12px rgba(255,255,255,0.22);
   }
-  select, input[type="number"] {
+  select, input[type="number"], input[type="time"] {
     width: 100%;
     background: rgba(9, 14, 24, 0.75);
     color: #fff;
@@ -220,14 +221,18 @@
     border-radius: 9px;
     padding: 0 8px;
   }
-  .param-box span { color: var(--muted); font-size: 11px; font-weight: 600; }
+  .param-box span { color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap; }
   .param-box input { border: none; background: transparent; padding: 8px 2px; }
   input[type="file"] { display: none; }
   .status { font-size: 11px; color: #94a3b8; text-align: center; margin-top: 2px; }
 
   /* KPI Glass Cards */
   .kpis-top { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 9px; }
-  .kpis-bot { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin-bottom: 14px; }
+  .kpis-bot { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin-bottom: 10px; }
+  .kpis-bo { display: none; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+  @media (max-width: 520px) {
+    .kpis-bo { grid-template-columns: repeat(2, 1fr); }
+  }
   .kpi {
     border-radius: 13px;
     padding: 12px;
@@ -239,9 +244,11 @@
   .kpi-green { background: linear-gradient(150deg, rgba(74,222,128,0.14), rgba(15,23,42,0.5)); border: 1px solid rgba(134,239,172,0.28); }
   .kpi-mint { background: linear-gradient(150deg, rgba(52,211,153,0.16), rgba(15,23,42,0.5)); border: 1px solid rgba(110,231,183,0.30); }
   .kpi-lav { background: linear-gradient(150deg, rgba(192,132,252,0.14), rgba(15,23,42,0.5)); border: 1px solid rgba(216,180,254,0.28); }
+  .kpi-red { background: linear-gradient(150deg, rgba(248,113,113,0.14), rgba(15,23,42,0.5)); border: 1px solid rgba(252,165,165,0.28); }
 
-  .kpi .label { color: #cbd5e1; font-size: 11px; margin-bottom: 6px; font-weight: 500; }
-  .kpi .val { font-size: 19px; font-weight: 800; }
+  .kpi .label { color: #cbd5e1; font-size: 11px; margin-bottom: 5px; font-weight: 500; }
+  .kpi .val { font-size: 18px; font-weight: 800; }
+  .kpi .sub { font-size: 11px; color: #94a3b8; margin-top: 3px; }
   #kTrades { color: var(--sky); }
   #kWL { color: var(--amber); }
   #kWinPct { color: var(--green); }
@@ -258,13 +265,14 @@
     overflow-x: auto;
     backdrop-filter: blur(8px);
   }
-  table { width: 100%; border-collapse: collapse; min-width: 560px; }
+  table { width: 100%; border-collapse: collapse; min-width: 640px; }
   th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12px; }
   th { background: rgba(255,255,255,0.05); color: #cbd5e1; font-weight: 600; position: sticky; top: 0; }
   td { color: #e2e8f0; }
   td:first-child { color: var(--sky); font-weight: 600; }
   .pos { color: var(--green); font-weight: 700; }
   .neg { color: var(--red); font-weight: 700; }
+  .amber { color: var(--amber); font-weight: 700; }
 </style>
 </head>
 <body>
@@ -305,8 +313,9 @@
     <button class="tf-btn" data-tf="15m">15m</button>
     <button class="tf-btn" data-tf="30m">30m</button>
     <button class="tf-btn" data-tf="1h">1h</button>
+    <button class="tf-btn active" data-tf="2h">2h</button>
     <button class="tf-btn" data-tf="4h">4h</button>
-    <button class="tf-btn active" data-tf="1d">1d</button>
+    <button class="tf-btn" data-tf="1d">1d</button>
     <button class="tf-btn" data-tf="1wk">1wk</button>
     <button class="tf-btn" data-tf="1mo">1mo</button>
   </div>
@@ -318,6 +327,7 @@
     </div>
     <div class="ctrl-row ctrl-mid">
       <select id="strategySel">
+        <option value="breakout530">5:30 Breakout (CTC / 1:1 / 1:1.5)</option>
         <option value="supertrend">Supertrend</option>
         <option value="ema">EMA Crossover</option>
         <option value="rsi">RSI Reversal</option>
@@ -325,6 +335,10 @@
       <div class="param-box"><span>P1:</span><input type="number" id="p1" value="6"></div>
       <div class="param-box"><span>P2:</span><input type="number" id="p2" value="1.5" step="0.1"></div>
       <button class="btn btn-pearl" id="runBtn">Run Backtest</button>
+    </div>
+    <div class="ctrl-row ctrl-bo" id="boOptions">
+      <div class="param-box"><span>Ref Time (IST):</span><input type="time" id="refTime" value="05:30"></div>
+      <div class="param-box"><span>Max Wait Candles:</span><input type="number" id="maxWait" value="12" min="1" max="100"></div>
     </div>
     <div class="ctrl-row ctrl-2">
       <button class="btn" id="exportBtn">Export Trades CSV</button>
@@ -343,6 +357,13 @@
     <div class="kpi kpi-lav"><div class="label">Avg Trade %</div><div class="val" id="kAvg">0%</div></div>
   </div>
 
+  <div class="kpis-bo" id="boKpis">
+    <div class="kpi kpi-amber"><div class="label">CTC Hit (0.5x)</div><div class="val" id="kCtc">0</div><div class="sub" id="kCtcPct">0%</div></div>
+    <div class="kpi kpi-green"><div class="label">1:1 Target</div><div class="val" id="kT1">0</div><div class="sub" id="kT1Pct">0%</div></div>
+    <div class="kpi kpi-mint"><div class="label">1:1.5 Target</div><div class="val" id="kT2">0</div><div class="sub" id="kT2Pct">0%</div></div>
+    <div class="kpi kpi-red"><div class="label">SL Hit</div><div class="val" id="kSl">0</div><div class="sub" id="kSlPct">0%</div></div>
+  </div>
+
   <div class="table-title" id="tableTitle">Backtest Trades (IST)</div>
   <div class="table-wrap">
     <table id="mainTable">
@@ -356,7 +377,7 @@
 const AUTH_ID = "karyakarta";
 const AUTH_PASS = "Legendgold";
 const DB_NAME = "LegendShikharDB", STORE = "csvs";
-let db, curSym = "BTCUSD", curTf = "1d", curRows = [], lastTrades = [], showRaw = false;
+let db, curSym = "BTCUSD", curTf = "2h", curRows = [], lastTrades = [], showRaw = false;
 
 const openDB = () => new Promise((res, rej) => {
   const req = indexedDB.open(DB_NAME, 1);
@@ -408,10 +429,10 @@ function toIST(ms) {
 
 async function fetchBinanceLive(symName, tf) {
   if (symName !== "BTCUSD" && symName !== "ETHUSD") return [];
-  const map = { "1m":"1m","5m":"5m","15m":"15m","30m":"30m","1h":"1h","4h":"4h","1d":"1d","1wk":"1w","1mo":"1M" };
+  const map = { "1m":"1m","5m":"5m","15m":"15m","30m":"30m","1h":"1h","2h":"2h","4h":"4h","1d":"1d","1wk":"1w","1mo":"1M" };
   const sym = symName === "BTCUSD" ? "BTCUSDT" : "ETHUSDT";
   try {
-    const r = await fetch(`https://api.binance.com/api/v3/klines?symbol=${sym}&interval=${map[tf]}&limit=500`);
+    const r = await fetch(`https://api.binance.com/api/v3/klines?symbol=${sym}&interval=${map[tf]}&limit=1000`);
     const data = await r.json();
     if (!Array.isArray(data)) return [];
     return data.map(k => ({ t: toIST(k[0]), o:+k[1], h:+k[2], l:+k[3], c:+k[4], v:+k[5] }));
@@ -447,11 +468,17 @@ async function loadCurrent() {
     setStatus(`Loaded ${key} (${curRows.length} IST rows) • Source: ${sourceLabel}`);
     showRaw ? renderRaw() : runBacktest();
   } else {
-    setStatus(`No data found for ${key}. Upload ${key}_IST.csv to GitHub.`);
+    setStatus(`No data found for ${key}. Upload ${key}_IST.csv to GitHub or use Refresh Live for BTC/ETH.`);
     document.getElementById("thead").innerHTML = "";
     document.getElementById("tbody").innerHTML = "";
   }
 }
+
+document.getElementById("strategySel").addEventListener("change", () => {
+  const isBo = document.getElementById("strategySel").value === "breakout530";
+  document.getElementById("boOptions").style.display = isBo ? "grid" : "none";
+  runBacktest();
+});
 
 document.getElementById("csvInput").addEventListener("change", async e => {
   const files = [...e.target.files];
@@ -459,7 +486,7 @@ document.getElementById("csvInput").addEventListener("change", async e => {
   for (const f of files) {
     const rows = parseCSV(await f.text());
     if (!rows.length) continue;
-    const m = f.name.match(/(BTCUSD|ETHUSD|XAUUSD|USOIL)_(1m|5m|15m|30m|1h|4h|1d|1wk|1mo)/i);
+    const m = f.name.match(/(BTCUSD|ETHUSD|XAUUSD|USOIL)_(1m|5m|15m|30m|1h|2h|4h|1d|1wk|1mo)/i);
     const key = m ? `${m[1].toUpperCase()}_${m[2].toLowerCase()}` : `${curSym}_${curTf}`;
     await saveDB(key, rows);
     saved++;
@@ -531,11 +558,133 @@ function calcSupertrend(rows, period, mult) {
   return dir;
 }
 
+function runBreakout530() {
+  const refTime = document.getElementById("refTime").value || "05:30";
+  const maxWait = Math.max(1, +document.getElementById("maxWait").value || 12);
+  const trades = [];
+
+  for (let i = 0; i < curRows.length - 1; i++) {
+    const r = curRows[i];
+    const hhmm = r.t.slice(11, 16);
+    if (hhmm !== refTime) continue;
+
+    const high = r.h, low = r.l, size = high - low;
+    if (size <= 0) continue;
+
+    // Wait for breakout on subsequent candles
+    let side = null, entryIdx = -1, entryPrice = 0;
+    for (let j = i + 1; j < Math.min(curRows.length, i + 1 + maxWait); j++) {
+      const c = curRows[j];
+      const brokeHigh = c.h > high;
+      const brokeLow = c.l < low;
+      if (brokeHigh && !brokeLow) { side = "CALL"; entryIdx = j; entryPrice = high; break; }
+      if (brokeLow && !brokeHigh) { side = "PUT"; entryIdx = j; entryPrice = low; break; }
+      if (brokeHigh && brokeLow) {
+        // Conservative tie-break using close direction
+        side = c.c >= c.o ? "CALL" : "PUT";
+        entryIdx = j;
+        entryPrice = side === "CALL" ? high : low;
+        break;
+      }
+    }
+    if (!side) continue;
+
+    const slInit = side === "CALL" ? low : high;
+    const ctcPrice = side === "CALL" ? entryPrice + size * 0.5 : entryPrice - size * 0.5;
+    const t1Price = side === "CALL" ? entryPrice + size * 1.0 : entryPrice - size * 1.0;
+    const t2Price = side === "CALL" ? entryPrice + size * 1.5 : entryPrice - size * 1.5;
+
+    let hitCtc = false, hitT1 = false, hitT2 = false, hitSl = false;
+    let activeSl = slInit, exitPrice = curRows[entryIdx].c, exitTime = curRows[entryIdx].t, result = "OPEN";
+
+    for (let k = entryIdx; k < curRows.length; k++) {
+      const bar = curRows[k];
+      if (side === "CALL") {
+        if (bar.l <= activeSl) {
+          if (!hitCtc) { hitSl = true; result = "SL"; } else { result = hitT1 ? "1:1" : "CTC"; }
+          exitPrice = activeSl; exitTime = bar.t; break;
+        }
+        if (!hitCtc && bar.h >= ctcPrice) { hitCtc = true; activeSl = entryPrice; }
+        if (!hitT1 && bar.h >= t1Price) { hitT1 = true; }
+        if (bar.h >= t2Price) { hitT2 = true; result = "1:1.5"; exitPrice = t2Price; exitTime = bar.t; break; }
+      } else {
+        if (bar.h >= activeSl) {
+          if (!hitCtc) { hitSl = true; result = "SL"; } else { result = hitT1 ? "1:1" : "CTC"; }
+          exitPrice = activeSl; exitTime = bar.t; break;
+        }
+        if (!hitCtc && bar.l <= ctcPrice) { hitCtc = true; activeSl = entryPrice; }
+        if (!hitT1 && bar.l <= t1Price) { hitT1 = true; }
+        if (bar.l <= t2Price) { hitT2 = true; result = "1:1.5"; exitPrice = t2Price; exitTime = bar.t; break; }
+      }
+      if (k === curRows.length - 1) {
+        exitPrice = bar.c; exitTime = bar.t;
+        if (hitT2) result = "1:1.5";
+        else if (hitT1) result = "1:1";
+        else if (hitCtc) result = "CTC";
+      }
+    }
+
+    const ret = side === "CALL"
+      ? ((exitPrice - entryPrice) / entryPrice) * 100
+      : ((entryPrice - exitPrice) / entryPrice) * 100;
+
+    trades.push({
+      refTime: r.t, side, entryTime: curRows[entryIdx].t, entryPrice,
+      exitTime, exitPrice, size, hitCtc, hitT1, hitT2, hitSl, result, ret
+    });
+  }
+
+  lastTrades = trades;
+  const n = trades.length;
+  const ctcCount = trades.filter(t => t.hitCtc).length;
+  const t1Count = trades.filter(t => t.hitT1).length;
+  const t2Count = trades.filter(t => t.hitT2).length;
+  const slCount = trades.filter(t => t.hitSl).length;
+  const wins = trades.filter(t => t.ret > 0).length;
+  const losses = slCount;
+  const totRet = trades.reduce((a, b) => a + b.ret, 0);
+  const avg = n ? totRet / n : 0;
+
+  document.getElementById("kTrades").textContent = n;
+  document.getElementById("kWL").textContent = `${wins} / ${losses}`;
+  document.getElementById("kWinPct").textContent = n ? ((t1Count / n) * 100).toFixed(2) + "%" : "0%";
+  const kRet = document.getElementById("kRet");
+  kRet.textContent = (totRet >= 0 ? "+" : "") + totRet.toFixed(2) + "%";
+  kRet.className = "val " + (totRet >= 0 ? "" : "neg");
+  document.getElementById("kAvg").textContent = (avg >= 0 ? "+" : "") + avg.toFixed(2) + "%";
+
+  document.getElementById("boKpis").style.display = "grid";
+  document.getElementById("kCtc").textContent = ctcCount;
+  document.getElementById("kCtcPct").textContent = n ? ((ctcCount / n) * 100).toFixed(1) + "% reached CTC" : "0%";
+  document.getElementById("kT1").textContent = t1Count;
+  document.getElementById("kT1Pct").textContent = n ? ((t1Count / n) * 100).toFixed(1) + "% Win Rate" : "0%";
+  document.getElementById("kT2").textContent = t2Count;
+  document.getElementById("kT2Pct").textContent = n ? ((t2Count / n) * 100).toFixed(1) + "% Win Rate" : "0%";
+  document.getElementById("kSl").textContent = slCount;
+  document.getElementById("kSlPct").textContent = n ? ((slCount / n) * 100).toFixed(1) + "% SL Rate" : "0%";
+
+  document.getElementById("tableTitle").textContent = `${refTime} IST Breakout Trades (${curSym} ${curTf})`;
+  document.getElementById("thead").innerHTML = "<tr><th>#</th><th>Ref Candle</th><th>Side</th><th>Entry</th><th>Exit</th><th>Result</th><th>Return %</th></tr>";
+  document.getElementById("tbody").innerHTML = trades.slice().reverse().map((t, i) => `
+    <tr>
+      <td>${n - i}</td>
+      <td>${t.refTime}</td>
+      <td class="${t.side === 'CALL' ? 'pos' : 'neg'}">${t.side}</td>
+      <td>${t.entryPrice.toFixed(2)}</td>
+      <td>${t.exitPrice.toFixed(2)}</td>
+      <td class="${t.result === 'SL' ? 'neg' : (t.result === 'CTC' ? 'amber' : 'pos')}">${t.result}</td>
+      <td class="${t.ret >= 0 ? 'pos' : 'neg'}">${t.ret >= 0 ? '+' : ''}${t.ret.toFixed(2)}%</td>
+    </tr>`).join("");
+}
+
 function runBacktest() {
   showRaw = false;
-  document.getElementById("tableTitle").textContent = "Backtest Trades (IST)";
-  if (curRows.length < 20) return;
+  if (curRows.length < 5) return;
   const strat = document.getElementById("strategySel").value;
+  if (strat === "breakout530") return runBreakout530();
+
+  document.getElementById("boKpis").style.display = "none";
+  document.getElementById("tableTitle").textContent = "Backtest Trades (IST)";
   const p1 = +document.getElementById("p1").value || 6;
   const p2 = +document.getElementById("p2").value || 1.5;
   const closes = curRows.map(r => r.c);
@@ -600,9 +749,13 @@ document.getElementById("runBtn").onclick = runBacktest;
 document.getElementById("viewRawBtn").onclick = renderRaw;
 document.getElementById("exportBtn").onclick = () => {
   if (!lastTrades.length) return;
-  const csv = ["EntryTime_IST,EntryPrice,ExitTime_IST,ExitPrice,ReturnPct",
-    ...lastTrades.map(t => `${t.entryTime},${t.entryPrice},${t.exitTime},${t.exitPrice},${t.ret.toFixed(4)}`)
-  ].join("\n");
+  const csv = lastTrades[0].side
+    ? ["RefCandle_IST,Side,EntryTime_IST,EntryPrice,ExitTime_IST,ExitPrice,Result,ReturnPct",
+        ...lastTrades.map(t => `${t.refTime},${t.side},${t.entryTime},${t.entryPrice},${t.exitTime},${t.exitPrice},${t.result},${t.ret.toFixed(4)}`)
+      ].join("\n")
+    : ["EntryTime_IST,EntryPrice,ExitTime_IST,ExitPrice,ReturnPct",
+        ...lastTrades.map(t => `${t.entryTime},${t.entryPrice},${t.exitTime},${t.exitPrice},${t.ret.toFixed(4)}`)
+      ].join("\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
   a.download = `${curSym}_${curTf}_trades_IST.csv`;
