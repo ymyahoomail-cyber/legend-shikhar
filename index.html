@@ -84,7 +84,7 @@
   .lock-err { color: var(--red); font-size: 12px; margin-top: 10px; min-height: 16px; }
 
   /* App Header */
-  #appContent { display: none; max-width: 1020px; margin: 0 auto; }
+  #appContent { display: none; max-width: 1060px; margin: 0 auto; }
   .header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
   .title { font-size: 22px; font-weight: 800; color: #ffffff; letter-spacing: 0.2px; }
   .badges-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
@@ -233,8 +233,7 @@
   /* KPI Glass Cards */
   .kpis-top { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 9px; }
   .kpis-bot { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin-bottom: 10px; }
-  .kpis-bo { display: none; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 9px; }
-  .kpis-pts { display: none; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+  .kpis-bo, .kpis-pts { display: none; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 9px; }
   @media (max-width: 560px) {
     .kpis-bo, .kpis-pts { grid-template-columns: repeat(2, 1fr); }
   }
@@ -261,6 +260,44 @@
   #kRet.neg { color: var(--red); }
   #kAvg { color: var(--lavender); }
 
+  /* Retracement Section Boxes */
+  .ret-box {
+    display: none;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    margin-bottom: 14px;
+    backdrop-filter: blur(10px);
+  }
+  .ret-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .ret-title { font-size: 14px; font-weight: 800; color: #fff; }
+  .ret-badge {
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 8px;
+    background: rgba(125,211,252,0.14);
+    border: 1px solid rgba(125,211,252,0.3);
+    color: var(--sky);
+    font-weight: 600;
+  }
+  .ret-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  @media (max-width: 560px) {
+    .ret-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
   /* Table */
   .table-title { font-size: 14px; font-weight: 700; color: #f8fafc; margin-bottom: 8px; }
   .table-wrap {
@@ -270,7 +307,7 @@
     overflow-x: auto;
     backdrop-filter: blur(8px);
   }
-  table { width: 100%; border-collapse: collapse; min-width: 820px; }
+  table { width: 100%; border-collapse: collapse; min-width: 960px; }
   th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12px; }
   th { background: rgba(255,255,255,0.05); color: #cbd5e1; font-weight: 600; position: sticky; top: 0; white-space: nowrap; }
   td { color: #e2e8f0; white-space: nowrap; }
@@ -357,6 +394,7 @@
     <div class="status" id="statusMsg">Loading data automatically from GitHub...</div>
   </div>
 
+  <!-- Main KPI Summary -->
   <div class="kpis-top">
     <div class="kpi kpi-sky"><div class="label">Trades</div><div class="val" id="kTrades">0</div></div>
     <div class="kpi kpi-amber"><div class="label">Wins / Losses</div><div class="val" id="kWL">0 / 0</div></div>
@@ -367,6 +405,7 @@
     <div class="kpi kpi-lav"><div class="label">Avg Trade %</div><div class="val" id="kAvg">0%</div></div>
   </div>
 
+  <!-- Breakout Counts -->
   <div class="kpis-bo" id="boKpis">
     <div class="kpi kpi-amber"><div class="label">CTC Hit (0.5x)</div><div class="val" id="kCtc">0</div><div class="sub" id="kCtcPct">0%</div></div>
     <div class="kpi kpi-green"><div class="label">1:1 Target</div><div class="val" id="kT1">0</div><div class="sub" id="kT1Pct">0%</div></div>
@@ -374,11 +413,52 @@
     <div class="kpi kpi-red"><div class="label">SL Hit</div><div class="val" id="kSl">0</div><div class="sub" id="kSlPct">0%</div></div>
   </div>
 
+  <!-- Breakout Points Summary -->
   <div class="kpis-pts" id="ptsKpis">
     <div class="kpi kpi-amber"><div class="label">CTC Exit Total Pts</div><div class="val" id="kCtcPts">0</div><div class="sub" id="kCtcPtsSub">Gross: 0</div></div>
     <div class="kpi kpi-green"><div class="label">1:1 Exit Total Pts</div><div class="val" id="kT1Pts">0</div><div class="sub" id="kT1PtsSub">Gross: 0</div></div>
     <div class="kpi kpi-mint"><div class="label">1:1.5 Exit Total Pts</div><div class="val" id="kT2Pts">0</div><div class="sub" id="kT2PtsSub">Gross: 0</div></div>
     <div class="kpi kpi-red"><div class="label">Total SL Pts Loss</div><div class="val" id="kSlPts">0</div><div class="sub" id="kSlPtsSub">Avg SL: 0</div></div>
+  </div>
+
+  <!-- 30% Retracement Entry Box -->
+  <div class="ret-box" id="ret30Box">
+    <div class="ret-head">
+      <div class="ret-title">30% Retracement Entry (1 Lot BO + 1 Lot Add @ 30% • Same SL)</div>
+      <div class="ret-badge" id="r30Trig">Triggered: 0 / 0</div>
+    </div>
+    <div class="ret-grid">
+      <div class="kpi kpi-amber"><div class="label">CTC Hit (0.5x)</div><div class="val" id="r30Ctc">0</div><div class="sub" id="r30CtcPct">0%</div></div>
+      <div class="kpi kpi-green"><div class="label">1:1 Target</div><div class="val" id="r30T1">0</div><div class="sub" id="r30T1Pct">0%</div></div>
+      <div class="kpi kpi-mint"><div class="label">1:1.5 Target</div><div class="val" id="r30T2">0</div><div class="sub" id="r30T2Pct">0%</div></div>
+      <div class="kpi kpi-red"><div class="label">SL Hit</div><div class="val" id="r30Sl">0</div><div class="sub" id="r30SlPct">0%</div></div>
+    </div>
+    <div class="ret-grid">
+      <div class="kpi kpi-amber"><div class="label">CTC Total Pts</div><div class="val" id="r30CtcPts">0</div><div class="sub" id="r30CtcPtsSub">Gross: 0</div></div>
+      <div class="kpi kpi-green"><div class="label">1:1 Total Pts</div><div class="val" id="r30T1Pts">0</div><div class="sub" id="r30T1PtsSub">Gross: 0</div></div>
+      <div class="kpi kpi-mint"><div class="label">1:1.5 Total Pts</div><div class="val" id="r30T2Pts">0</div><div class="sub" id="r30T2PtsSub">Gross: 0</div></div>
+      <div class="kpi kpi-red"><div class="label">SL Total Pts Loss</div><div class="val" id="r30SlPts">0</div><div class="sub" id="r30SlPtsSub">Avg SL: 0</div></div>
+    </div>
+  </div>
+
+  <!-- 50% Retracement Entry Box -->
+  <div class="ret-box" id="ret50Box">
+    <div class="ret-head">
+      <div class="ret-title">50% Retracement Entry (1 Lot BO + 1 Lot Add @ 50% • Same SL)</div>
+      <div class="ret-badge" id="r50Trig">Triggered: 0 / 0</div>
+    </div>
+    <div class="ret-grid">
+      <div class="kpi kpi-amber"><div class="label">CTC Hit (0.5x)</div><div class="val" id="r50Ctc">0</div><div class="sub" id="r50CtcPct">0%</div></div>
+      <div class="kpi kpi-green"><div class="label">1:1 Target</div><div class="val" id="r50T1">0</div><div class="sub" id="r50T1Pct">0%</div></div>
+      <div class="kpi kpi-mint"><div class="label">1:1.5 Target</div><div class="val" id="r50T2">0</div><div class="sub" id="r50T2Pct">0%</div></div>
+      <div class="kpi kpi-red"><div class="label">SL Hit</div><div class="val" id="r50Sl">0</div><div class="sub" id="r50SlPct">0%</div></div>
+    </div>
+    <div class="ret-grid">
+      <div class="kpi kpi-amber"><div class="label">CTC Total Pts</div><div class="val" id="r50CtcPts">0</div><div class="sub" id="r50CtcPtsSub">Gross: 0</div></div>
+      <div class="kpi kpi-green"><div class="label">1:1 Total Pts</div><div class="val" id="r50T1Pts">0</div><div class="sub" id="r50T1PtsSub">Gross: 0</div></div>
+      <div class="kpi kpi-mint"><div class="label">1:1.5 Total Pts</div><div class="val" id="r50T2Pts">0</div><div class="sub" id="r50T2PtsSub">Gross: 0</div></div>
+      <div class="kpi kpi-red"><div class="label">SL Total Pts Loss</div><div class="val" id="r50SlPts">0</div><div class="sub" id="r50SlPtsSub">Avg SL: 0</div></div>
+    </div>
   </div>
 
   <div class="table-title" id="tableTitle">Backtest Trades (IST)</div>
@@ -465,9 +545,7 @@ async function fetchBinanceLive(symName, tf, targetCount = 10000) {
       all = batch.concat(all);
       endTime = data[0][0] - 1;
       if (data.length < 1000) break;
-    } catch {
-      break;
-    }
+    } catch { break; }
   }
   return all;
 }
@@ -514,9 +592,7 @@ function shiftRefTime(deltaMin) {
   const [h, m] = val.split(":").map(Number);
   let total = (h * 60 + m + deltaMin) % 1440;
   if (total < 0) total += 1440;
-  const nh = String(Math.floor(total / 60)).padStart(2, "0");
-  const nm = String(total % 60).padStart(2, "0");
-  el.value = `${nh}:${nm}`;
+  el.value = `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
   runBacktest();
 }
 
@@ -618,15 +694,102 @@ function hhmmToMin(s) {
 function isTimeMatch(candleHHMM, refHHMM, tfMin) {
   if (candleHHMM === refHHMM) return true;
   if (tfMin >= 1440) return true;
-  const cMin = hhmmToMin(candleHHMM);
-  const rMin = hhmmToMin(refHHMM);
+  const cMin = hhmmToMin(candleHHMM), rMin = hhmmToMin(refHHMM);
   const end = cMin + tfMin;
   if (end <= 1440) return rMin >= cMin && rMin < end;
   return rMin >= cMin || rMin < (end % 1440);
 }
+function fmtPts(v) { return (v >= 0 ? "+" : "") + v.toFixed(2); }
 
-function fmtPts(v) {
-  return (v >= 0 ? "+" : "") + v.toFixed(2);
+function evalRetrace(rows, entryIdx, side, entryPrice, slInit, size, retFrac) {
+  const retDist = size * retFrac;
+  const addPrice = side === "CALL" ? entryPrice - retDist : entryPrice + retDist;
+  const ctcPrice = side === "CALL" ? entryPrice + size * 0.5 : entryPrice - size * 0.5;
+  const t1Price  = side === "CALL" ? entryPrice + size * 1.0 : entryPrice - size * 1.0;
+  const t2Price  = side === "CALL" ? entryPrice + size * 1.5 : entryPrice - size * 1.5;
+
+  let triggered = false;
+  let hitCtc = false, hitT1 = false, hitT2 = false, hitSl = false;
+  let activeSl = slInit;
+
+  for (let k = entryIdx; k < rows.length; k++) {
+    const bar = rows[k];
+    if (side === "CALL") {
+      if (!triggered && !hitCtc && bar.l <= addPrice && bar.l > slInit) {
+        triggered = true;
+      }
+      if (bar.l <= activeSl) {
+        if (!hitCtc) hitSl = true;
+        break;
+      }
+      if (!hitCtc && bar.h >= ctcPrice) { hitCtc = true; activeSl = entryPrice; }
+      if (!hitT1 && bar.h >= t1Price) { hitT1 = true; }
+      if (bar.h >= t2Price) { hitT2 = true; break; }
+    } else {
+      if (!triggered && !hitCtc && bar.h >= addPrice && bar.h < slInit) {
+        triggered = true;
+      }
+      if (bar.h >= activeSl) {
+        if (!hitCtc) hitSl = true;
+        break;
+      }
+      if (!hitCtc && bar.l <= ctcPrice) { hitCtc = true; activeSl = entryPrice; }
+      if (!hitT1 && bar.l <= t1Price) { hitT1 = true; }
+      if (bar.l <= t2Price) { hitT2 = true; break; }
+    }
+  }
+
+  // Points for ONLY the retracement lot (addPrice -> target or SL)
+  const slPts  = size * (1 - retFrac);
+  const ctcPts = size * (0.5 + retFrac);
+  const t1Pts  = size * (1.0 + retFrac);
+  const t2Pts  = size * (1.5 + retFrac);
+
+  return { triggered, hitCtc, hitT1, hitT2, hitSl, slPts, ctcPts, t1Pts, t2Pts };
+}
+
+function fillRetBox(prefix, totalTrades, list) {
+  const trig = list.filter(x => x.triggered);
+  const n = trig.length;
+  const ctcN = trig.filter(x => x.hitCtc).length;
+  const t1N  = trig.filter(x => x.hitT1).length;
+  const t2N  = trig.filter(x => x.hitT2).length;
+  const slN  = trig.filter(x => x.hitSl).length;
+
+  const grossCtc = trig.filter(x => x.hitCtc).reduce((a, b) => a + b.ctcPts, 0);
+  const grossT1  = trig.filter(x => x.hitT1).reduce((a, b) => a + b.t1Pts, 0);
+  const grossT2  = trig.filter(x => x.hitT2).reduce((a, b) => a + b.t2Pts, 0);
+  const totalSl  = trig.filter(x => x.hitSl).reduce((a, b) => a + b.slPts, 0);
+
+  const netCtc = trig.reduce((a, b) => a + (b.hitCtc ? b.ctcPts : (b.hitSl ? -b.slPts : 0)), 0);
+  const netT1  = trig.reduce((a, b) => a + (b.hitT1 ? b.t1Pts : (b.hitSl ? -b.slPts : 0)), 0);
+  const netT2  = trig.reduce((a, b) => a + (b.hitT2 ? b.t2Pts : (b.hitSl ? -b.slPts : 0)), 0);
+
+  document.getElementById(`${prefix}Trig`).textContent = `Triggered: ${n} / ${totalTrades}`;
+  document.getElementById(`${prefix}Ctc`).textContent = ctcN;
+  document.getElementById(`${prefix}CtcPct`).textContent = n ? `${((ctcN / n) * 100).toFixed(1)}% reached CTC` : "0%";
+  document.getElementById(`${prefix}T1`).textContent = t1N;
+  document.getElementById(`${prefix}T1Pct`).textContent = n ? `${((t1N / n) * 100).toFixed(1)}% Win Rate` : "0%";
+  document.getElementById(`${prefix}T2`).textContent = t2N;
+  document.getElementById(`${prefix}T2Pct`).textContent = n ? `${((t2N / n) * 100).toFixed(1)}% Win Rate` : "0%";
+  document.getElementById(`${prefix}Sl`).textContent = slN;
+  document.getElementById(`${prefix}SlPct`).textContent = n ? `${((slN / n) * 100).toFixed(1)}% SL Rate` : "0%";
+
+  const eC = document.getElementById(`${prefix}CtcPts`);
+  eC.textContent = fmtPts(netCtc); eC.style.color = netCtc >= 0 ? "var(--amber)" : "var(--red)";
+  document.getElementById(`${prefix}CtcPtsSub`).textContent = `Gross: +${grossCtc.toFixed(2)} pts`;
+
+  const e1 = document.getElementById(`${prefix}T1Pts`);
+  e1.textContent = fmtPts(netT1); e1.style.color = netT1 >= 0 ? "var(--green)" : "var(--red)";
+  document.getElementById(`${prefix}T1PtsSub`).textContent = `Gross: +${grossT1.toFixed(2)} pts`;
+
+  const e2 = document.getElementById(`${prefix}T2Pts`);
+  e2.textContent = fmtPts(netT2); e2.style.color = netT2 >= 0 ? "var(--mint)" : "var(--red)";
+  document.getElementById(`${prefix}T2PtsSub`).textContent = `Gross: +${grossT2.toFixed(2)} pts`;
+
+  const eS = document.getElementById(`${prefix}SlPts`);
+  eS.textContent = `-${totalSl.toFixed(2)}`; eS.style.color = "var(--red)";
+  document.getElementById(`${prefix}SlPtsSub`).textContent = slN ? `Avg SL: ${(totalSl / slN).toFixed(2)} pts` : "Avg SL: 0";
 }
 
 function runBreakout530() {
@@ -634,6 +797,8 @@ function runBreakout530() {
   const maxWait = Math.max(1, +document.getElementById("maxWait").value || 1);
   const tfMin = getTfMinutes(curTf);
   const trades = [];
+  const r30List = [];
+  const r50List = [];
 
   for (let i = 0; i < curRows.length - 1; i++) {
     const r = curRows[i];
@@ -646,8 +811,7 @@ function runBreakout530() {
     let side = null, entryIdx = -1, entryPrice = 0;
     for (let j = i + 1; j < Math.min(curRows.length, i + 1 + maxWait); j++) {
       const c = curRows[j];
-      const brokeHigh = c.h > high;
-      const brokeLow = c.l < low;
+      const brokeHigh = c.h > high, brokeLow = c.l < low;
       if (brokeHigh && !brokeLow) { side = "CALL"; entryIdx = j; entryPrice = high; break; }
       if (brokeLow && !brokeHigh) { side = "PUT"; entryIdx = j; entryPrice = low; break; }
       if (brokeHigh && brokeLow) {
@@ -659,15 +823,11 @@ function runBreakout530() {
     }
     if (!side) continue;
 
-    const slPts = size;
-    const ctcPts = size * 0.5;
-    const t1Pts = size * 1.0;
-    const t2Pts = size * 1.5;
-
+    const slPts = size, ctcPts = size * 0.5, t1Pts = size * 1.0, t2Pts = size * 1.5;
     const slInit = side === "CALL" ? low : high;
     const ctcPrice = side === "CALL" ? entryPrice + ctcPts : entryPrice - ctcPts;
-    const t1Price = side === "CALL" ? entryPrice + t1Pts : entryPrice - t1Pts;
-    const t2Price = side === "CALL" ? entryPrice + t2Pts : entryPrice - t2Pts;
+    const t1Price  = side === "CALL" ? entryPrice + t1Pts  : entryPrice - t1Pts;
+    const t2Price  = side === "CALL" ? entryPrice + t2Pts  : entryPrice - t2Pts;
 
     let hitCtc = false, hitT1 = false, hitT2 = false, hitSl = false;
     let activeSl = slInit, exitPrice = curRows[entryIdx].c, exitTime = curRows[entryIdx].t, result = "OPEN";
@@ -693,11 +853,14 @@ function runBreakout530() {
       }
       if (k === curRows.length - 1) {
         exitPrice = bar.c; exitTime = bar.t;
-        if (hitT2) result = "1:1.5";
-        else if (hitT1) result = "1:1";
-        else if (hitCtc) result = "CTC";
+        if (hitT2) result = "1:1.5"; else if (hitT1) result = "1:1"; else if (hitCtc) result = "CTC";
       }
     }
+
+    const r30 = evalRetrace(curRows, entryIdx, side, entryPrice, slInit, size, 0.30);
+    const r50 = evalRetrace(curRows, entryIdx, side, entryPrice, slInit, size, 0.50);
+    r30List.push(r30);
+    r50List.push(r50);
 
     const ret = side === "CALL"
       ? ((exitPrice - entryPrice) / entryPrice) * 100
@@ -706,28 +869,26 @@ function runBreakout530() {
     trades.push({
       refTime: r.t, side, entryTime: curRows[entryIdx].t, entryPrice,
       exitTime, exitPrice, size, slPts, ctcPts, t1Pts, t2Pts,
-      hitCtc, hitT1, hitT2, hitSl, result, ret
+      hitCtc, hitT1, hitT2, hitSl, result, ret, r30, r50
     });
   }
 
   lastTrades = trades;
   const n = trades.length;
   const ctcCount = trades.filter(t => t.hitCtc).length;
-  const t1Count = trades.filter(t => t.hitT1).length;
-  const t2Count = trades.filter(t => t.hitT2).length;
-  const slCount = trades.filter(t => t.hitSl).length;
+  const t1Count  = trades.filter(t => t.hitT1).length;
+  const t2Count  = trades.filter(t => t.hitT2).length;
+  const slCount  = trades.filter(t => t.hitSl).length;
   const wins = trades.filter(t => t.ret > 0).length;
   const losses = slCount;
   const totRet = trades.reduce((a, b) => a + b.ret, 0);
   const avg = n ? totRet / n : 0;
 
-  // Points Totals
   const grossCtcPts = trades.filter(t => t.hitCtc).reduce((a, b) => a + b.ctcPts, 0);
   const grossT1Pts  = trades.filter(t => t.hitT1).reduce((a, b) => a + b.t1Pts, 0);
   const grossT2Pts  = trades.filter(t => t.hitT2).reduce((a, b) => a + b.t2Pts, 0);
   const totalSlPts  = trades.filter(t => t.hitSl).reduce((a, b) => a + b.slPts, 0);
 
-  // Net points if exiting purely at CTC, 1:1, or 1:1.5 (minus SL loss on trades that never reached that target)
   const netCtcPts = trades.reduce((a, b) => a + (b.hitCtc ? b.ctcPts : (b.hitSl ? -b.slPts : 0)), 0);
   const netT1Pts  = trades.reduce((a, b) => a + (b.hitT1 ? b.t1Pts : (b.hitSl ? -b.slPts : 0)), 0);
   const netT2Pts  = trades.reduce((a, b) => a + (b.hitT2 ? b.t2Pts : (b.hitSl ? -b.slPts : 0)), 0);
@@ -752,27 +913,29 @@ function runBreakout530() {
 
   document.getElementById("ptsKpis").style.display = "grid";
   const kCtcPts = document.getElementById("kCtcPts");
-  kCtcPts.textContent = fmtPts(netCtcPts);
-  kCtcPts.style.color = netCtcPts >= 0 ? "var(--amber)" : "var(--red)";
+  kCtcPts.textContent = fmtPts(netCtcPts); kCtcPts.style.color = netCtcPts >= 0 ? "var(--amber)" : "var(--red)";
   document.getElementById("kCtcPtsSub").textContent = `Gross: +${grossCtcPts.toFixed(2)} pts`;
 
   const kT1Pts = document.getElementById("kT1Pts");
-  kT1Pts.textContent = fmtPts(netT1Pts);
-  kT1Pts.style.color = netT1Pts >= 0 ? "var(--green)" : "var(--red)";
+  kT1Pts.textContent = fmtPts(netT1Pts); kT1Pts.style.color = netT1Pts >= 0 ? "var(--green)" : "var(--red)";
   document.getElementById("kT1PtsSub").textContent = `Gross: +${grossT1Pts.toFixed(2)} pts`;
 
   const kT2Pts = document.getElementById("kT2Pts");
-  kT2Pts.textContent = fmtPts(netT2Pts);
-  kT2Pts.style.color = netT2Pts >= 0 ? "var(--mint)" : "var(--red)";
+  kT2Pts.textContent = fmtPts(netT2Pts); kT2Pts.style.color = netT2Pts >= 0 ? "var(--mint)" : "var(--red)";
   document.getElementById("kT2PtsSub").textContent = `Gross: +${grossT2Pts.toFixed(2)} pts`;
 
   const kSlPts = document.getElementById("kSlPts");
-  kSlPts.textContent = `-${totalSlPts.toFixed(2)}`;
-  kSlPts.style.color = "var(--red)";
+  kSlPts.textContent = `-${totalSlPts.toFixed(2)}`; kSlPts.style.color = "var(--red)";
   document.getElementById("kSlPtsSub").textContent = slCount ? `Avg SL: ${(totalSlPts / slCount).toFixed(2)} pts` : "Avg SL: 0";
 
+  document.getElementById("ret30Box").style.display = "block";
+  document.getElementById("ret50Box").style.display = "block";
+  fillRetBox("r30", n, r30List);
+  fillRetBox("r50", n, r50List);
+
+  const fmtRetCell = x => !x.triggered ? "—" : (x.hitSl ? `-${x.slPts.toFixed(1)}` : (x.hitT1 ? `+${x.t1Pts.toFixed(1)}` : (x.hitCtc ? `+${x.ctcPts.toFixed(1)}` : "OPEN")));
   document.getElementById("tableTitle").textContent = `${refTime} IST Breakout Trades (${curSym} ${curTf})`;
-  document.getElementById("thead").innerHTML = "<tr><th>#</th><th>Ref Candle</th><th>Side</th><th>Entry</th><th>SL Pts</th><th>CTC Pts</th><th>1:1 Pts</th><th>1:1.5 Pts</th><th>Exit</th><th>Result</th><th>Return %</th></tr>";
+  document.getElementById("thead").innerHTML = "<tr><th>#</th><th>Ref Candle</th><th>Side</th><th>Entry</th><th>SL Pts</th><th>CTC Pts</th><th>1:1 Pts</th><th>1:1.5 Pts</th><th>30% Ret</th><th>50% Ret</th><th>Result</th><th>Return %</th></tr>";
   document.getElementById("tbody").innerHTML = trades.slice().reverse().map((t, i) => `
     <tr>
       <td>${n - i}</td>
@@ -783,7 +946,8 @@ function runBreakout530() {
       <td class="amber">${t.ctcPts.toFixed(2)}</td>
       <td class="sky">${t.t1Pts.toFixed(2)}</td>
       <td class="pos">${t.t2Pts.toFixed(2)}</td>
-      <td>${t.exitPrice.toFixed(2)}</td>
+      <td class="${!t.r30.triggered ? '' : (t.r30.hitSl ? 'neg' : 'pos')}">${fmtRetCell(t.r30)}</td>
+      <td class="${!t.r50.triggered ? '' : (t.r50.hitSl ? 'neg' : 'pos')}">${fmtRetCell(t.r50)}</td>
       <td class="${t.result === 'SL' ? 'neg' : (t.result === 'CTC' ? 'amber' : 'pos')}">${t.result}</td>
       <td class="${t.ret >= 0 ? 'pos' : 'neg'}">${t.ret >= 0 ? '+' : ''}${t.ret.toFixed(2)}%</td>
     </tr>`).join("");
@@ -797,6 +961,8 @@ function runBacktest() {
 
   document.getElementById("boKpis").style.display = "none";
   document.getElementById("ptsKpis").style.display = "none";
+  document.getElementById("ret30Box").style.display = "none";
+  document.getElementById("ret50Box").style.display = "none";
   document.getElementById("tableTitle").textContent = "Backtest Trades (IST)";
   const p1 = +document.getElementById("p1").value || 6;
   const p2 = +document.getElementById("p2").value || 1.5;
@@ -863,8 +1029,8 @@ document.getElementById("viewRawBtn").onclick = renderRaw;
 document.getElementById("exportBtn").onclick = () => {
   if (!lastTrades.length) return;
   const csv = lastTrades[0].side
-    ? ["RefCandle_IST,Side,EntryTime_IST,EntryPrice,SL_Pts,CTC_Pts,T1_Pts,T2_Pts,ExitTime_IST,ExitPrice,Result,ReturnPct",
-        ...lastTrades.map(t => `${t.refTime},${t.side},${t.entryTime},${t.entryPrice},${t.slPts.toFixed(2)},${t.ctcPts.toFixed(2)},${t.t1Pts.toFixed(2)},${t.t2Pts.toFixed(2)},${t.exitTime},${t.exitPrice},${t.result},${t.ret.toFixed(4)}`)
+    ? ["RefCandle_IST,Side,EntryTime_IST,EntryPrice,SL_Pts,CTC_Pts,T1_Pts,T2_Pts,R30_Triggered,R30_SL,R30_CTC,R30_T1,R30_T2,R50_Triggered,R50_SL,R50_CTC,R50_T1,R50_T2,ExitTime_IST,ExitPrice,Result,ReturnPct",
+        ...lastTrades.map(t => `${t.refTime},${t.side},${t.entryTime},${t.entryPrice},${t.slPts.toFixed(2)},${t.ctcPts.toFixed(2)},${t.t1Pts.toFixed(2)},${t.t2Pts.toFixed(2)},${t.r30.triggered},${t.r30.hitSl},${t.r30.hitCtc},${t.r30.hitT1},${t.r30.hitT2},${t.r50.triggered},${t.r50.hitSl},${t.r50.hitCtc},${t.r50.hitT1},${t.r50.hitT2},${t.exitTime},${t.exitPrice},${t.result},${t.ret.toFixed(4)}`)
       ].join("\n")
     : ["EntryTime_IST,EntryPrice,ExitTime_IST,ExitPrice,ReturnPct",
         ...lastTrades.map(t => `${t.entryTime},${t.entryPrice},${t.exitTime},${t.exitPrice},${t.ret.toFixed(4)}`)
