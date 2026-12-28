@@ -84,7 +84,7 @@
   .lock-err { color: var(--red); font-size: 12px; margin-top: 10px; min-height: 16px; }
 
   /* App Header */
-  #appContent { display: none; max-width: 960px; margin: 0 auto; }
+  #appContent { display: none; max-width: 1020px; margin: 0 auto; }
   .header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
   .title { font-size: 22px; font-weight: 800; color: #ffffff; letter-spacing: 0.2px; }
   .badges-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
@@ -196,12 +196,7 @@
     text-align: center;
     box-shadow: inset 0 1px 0 rgba(255,255,255,0.1);
   }
-  .btn-sm {
-    padding: 7px 9px;
-    font-size: 11px;
-    flex: 0 0 auto;
-    border-radius: 8px;
-  }
+  .btn-sm { padding: 7px 9px; font-size: 11px; flex: 0 0 auto; border-radius: 8px; }
   .btn-pearl {
     background: linear-gradient(180deg, var(--pearl-top), var(--pearl-bot));
     color: #0f172a;
@@ -238,9 +233,10 @@
   /* KPI Glass Cards */
   .kpis-top { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 9px; }
   .kpis-bot { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin-bottom: 10px; }
-  .kpis-bo { display: none; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
-  @media (max-width: 520px) {
-    .kpis-bo { grid-template-columns: repeat(2, 1fr); }
+  .kpis-bo { display: none; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 9px; }
+  .kpis-pts { display: none; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+  @media (max-width: 560px) {
+    .kpis-bo, .kpis-pts { grid-template-columns: repeat(2, 1fr); }
   }
   .kpi {
     border-radius: 13px;
@@ -256,8 +252,8 @@
   .kpi-red { background: linear-gradient(150deg, rgba(248,113,113,0.14), rgba(15,23,42,0.5)); border: 1px solid rgba(252,165,165,0.28); }
 
   .kpi .label { color: #cbd5e1; font-size: 11px; margin-bottom: 5px; font-weight: 500; }
-  .kpi .val { font-size: 18px; font-weight: 800; }
-  .kpi .sub { font-size: 11px; color: #94a3b8; margin-top: 3px; }
+  .kpi .val { font-size: 17px; font-weight: 800; }
+  .kpi .sub { font-size: 10.5px; color: #94a3b8; margin-top: 3px; }
   #kTrades { color: var(--sky); }
   #kWL { color: var(--amber); }
   #kWinPct { color: var(--green); }
@@ -274,14 +270,15 @@
     overflow-x: auto;
     backdrop-filter: blur(8px);
   }
-  table { width: 100%; border-collapse: collapse; min-width: 640px; }
+  table { width: 100%; border-collapse: collapse; min-width: 820px; }
   th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12px; }
-  th { background: rgba(255,255,255,0.05); color: #cbd5e1; font-weight: 600; position: sticky; top: 0; }
-  td { color: #e2e8f0; }
+  th { background: rgba(255,255,255,0.05); color: #cbd5e1; font-weight: 600; position: sticky; top: 0; white-space: nowrap; }
+  td { color: #e2e8f0; white-space: nowrap; }
   td:first-child { color: var(--sky); font-weight: 600; }
   .pos { color: var(--green); font-weight: 700; }
   .neg { color: var(--red); font-weight: 700; }
   .amber { color: var(--amber); font-weight: 700; }
+  .sky { color: var(--sky); font-weight: 600; }
 </style>
 </head>
 <body>
@@ -351,7 +348,7 @@
         <div class="param-box"><span>Ref (IST):</span><input type="time" id="refTime" value="05:30" step="1800"></div>
         <button class="btn btn-sm" id="timePlus30">+30m</button>
       </div>
-      <div class="param-box"><span>Max Wait Candles:</span><input type="number" id="maxWait" value="12" min="1" max="100"></div>
+      <div class="param-box"><span>Max Wait Candles:</span><input type="number" id="maxWait" value="1" min="1" max="100"></div>
     </div>
     <div class="ctrl-row ctrl-2">
       <button class="btn" id="exportBtn">Export Trades CSV</button>
@@ -375,6 +372,13 @@
     <div class="kpi kpi-green"><div class="label">1:1 Target</div><div class="val" id="kT1">0</div><div class="sub" id="kT1Pct">0%</div></div>
     <div class="kpi kpi-mint"><div class="label">1:1.5 Target</div><div class="val" id="kT2">0</div><div class="sub" id="kT2Pct">0%</div></div>
     <div class="kpi kpi-red"><div class="label">SL Hit</div><div class="val" id="kSl">0</div><div class="sub" id="kSlPct">0%</div></div>
+  </div>
+
+  <div class="kpis-pts" id="ptsKpis">
+    <div class="kpi kpi-amber"><div class="label">CTC Exit Total Pts</div><div class="val" id="kCtcPts">0</div><div class="sub" id="kCtcPtsSub">Gross: 0</div></div>
+    <div class="kpi kpi-green"><div class="label">1:1 Exit Total Pts</div><div class="val" id="kT1Pts">0</div><div class="sub" id="kT1PtsSub">Gross: 0</div></div>
+    <div class="kpi kpi-mint"><div class="label">1:1.5 Exit Total Pts</div><div class="val" id="kT2Pts">0</div><div class="sub" id="kT2PtsSub">Gross: 0</div></div>
+    <div class="kpi kpi-red"><div class="label">Total SL Pts Loss</div><div class="val" id="kSlPts">0</div><div class="sub" id="kSlPtsSub">Avg SL: 0</div></div>
   </div>
 
   <div class="table-title" id="tableTitle">Backtest Trades (IST)</div>
@@ -440,7 +444,6 @@ function toIST(ms) {
   return new Date(ms + 5.5 * 3600 * 1000).toISOString().replace("T", " ").slice(0, 19);
 }
 
-// Binance Pagination: up to 10,000 candles
 async function fetchBinanceLive(symName, tf, targetCount = 10000) {
   if (symName !== "BTCUSD" && symName !== "ETHUSD") return [];
   const map = { "1m":"1m","5m":"5m","15m":"15m","30m":"30m","1h":"1h","2h":"2h","4h":"4h","1d":"1d","1wk":"1w","1mo":"1M" };
@@ -505,7 +508,6 @@ async function loadCurrent() {
   }
 }
 
-// -30m / +30m Time Adjuster
 function shiftRefTime(deltaMin) {
   const el = document.getElementById("refTime");
   const val = el.value || "05:30";
@@ -618,15 +620,18 @@ function isTimeMatch(candleHHMM, refHHMM, tfMin) {
   if (tfMin >= 1440) return true;
   const cMin = hhmmToMin(candleHHMM);
   const rMin = hhmmToMin(refHHMM);
-  // Match if ref time falls inside this candle's interval
   const end = cMin + tfMin;
   if (end <= 1440) return rMin >= cMin && rMin < end;
   return rMin >= cMin || rMin < (end % 1440);
 }
 
+function fmtPts(v) {
+  return (v >= 0 ? "+" : "") + v.toFixed(2);
+}
+
 function runBreakout530() {
   const refTime = document.getElementById("refTime").value || "05:30";
-  const maxWait = Math.max(1, +document.getElementById("maxWait").value || 12);
+  const maxWait = Math.max(1, +document.getElementById("maxWait").value || 1);
   const tfMin = getTfMinutes(curTf);
   const trades = [];
 
@@ -654,10 +659,15 @@ function runBreakout530() {
     }
     if (!side) continue;
 
+    const slPts = size;
+    const ctcPts = size * 0.5;
+    const t1Pts = size * 1.0;
+    const t2Pts = size * 1.5;
+
     const slInit = side === "CALL" ? low : high;
-    const ctcPrice = side === "CALL" ? entryPrice + size * 0.5 : entryPrice - size * 0.5;
-    const t1Price = side === "CALL" ? entryPrice + size * 1.0 : entryPrice - size * 1.0;
-    const t2Price = side === "CALL" ? entryPrice + size * 1.5 : entryPrice - size * 1.5;
+    const ctcPrice = side === "CALL" ? entryPrice + ctcPts : entryPrice - ctcPts;
+    const t1Price = side === "CALL" ? entryPrice + t1Pts : entryPrice - t1Pts;
+    const t2Price = side === "CALL" ? entryPrice + t2Pts : entryPrice - t2Pts;
 
     let hitCtc = false, hitT1 = false, hitT2 = false, hitSl = false;
     let activeSl = slInit, exitPrice = curRows[entryIdx].c, exitTime = curRows[entryIdx].t, result = "OPEN";
@@ -695,7 +705,8 @@ function runBreakout530() {
 
     trades.push({
       refTime: r.t, side, entryTime: curRows[entryIdx].t, entryPrice,
-      exitTime, exitPrice, size, hitCtc, hitT1, hitT2, hitSl, result, ret
+      exitTime, exitPrice, size, slPts, ctcPts, t1Pts, t2Pts,
+      hitCtc, hitT1, hitT2, hitSl, result, ret
     });
   }
 
@@ -709,6 +720,17 @@ function runBreakout530() {
   const losses = slCount;
   const totRet = trades.reduce((a, b) => a + b.ret, 0);
   const avg = n ? totRet / n : 0;
+
+  // Points Totals
+  const grossCtcPts = trades.filter(t => t.hitCtc).reduce((a, b) => a + b.ctcPts, 0);
+  const grossT1Pts  = trades.filter(t => t.hitT1).reduce((a, b) => a + b.t1Pts, 0);
+  const grossT2Pts  = trades.filter(t => t.hitT2).reduce((a, b) => a + b.t2Pts, 0);
+  const totalSlPts  = trades.filter(t => t.hitSl).reduce((a, b) => a + b.slPts, 0);
+
+  // Net points if exiting purely at CTC, 1:1, or 1:1.5 (minus SL loss on trades that never reached that target)
+  const netCtcPts = trades.reduce((a, b) => a + (b.hitCtc ? b.ctcPts : (b.hitSl ? -b.slPts : 0)), 0);
+  const netT1Pts  = trades.reduce((a, b) => a + (b.hitT1 ? b.t1Pts : (b.hitSl ? -b.slPts : 0)), 0);
+  const netT2Pts  = trades.reduce((a, b) => a + (b.hitT2 ? b.t2Pts : (b.hitSl ? -b.slPts : 0)), 0);
 
   document.getElementById("kTrades").textContent = n;
   document.getElementById("kWL").textContent = `${wins} / ${losses}`;
@@ -728,14 +750,39 @@ function runBreakout530() {
   document.getElementById("kSl").textContent = slCount;
   document.getElementById("kSlPct").textContent = n ? ((slCount / n) * 100).toFixed(1) + "% SL Rate" : "0%";
 
+  document.getElementById("ptsKpis").style.display = "grid";
+  const kCtcPts = document.getElementById("kCtcPts");
+  kCtcPts.textContent = fmtPts(netCtcPts);
+  kCtcPts.style.color = netCtcPts >= 0 ? "var(--amber)" : "var(--red)";
+  document.getElementById("kCtcPtsSub").textContent = `Gross: +${grossCtcPts.toFixed(2)} pts`;
+
+  const kT1Pts = document.getElementById("kT1Pts");
+  kT1Pts.textContent = fmtPts(netT1Pts);
+  kT1Pts.style.color = netT1Pts >= 0 ? "var(--green)" : "var(--red)";
+  document.getElementById("kT1PtsSub").textContent = `Gross: +${grossT1Pts.toFixed(2)} pts`;
+
+  const kT2Pts = document.getElementById("kT2Pts");
+  kT2Pts.textContent = fmtPts(netT2Pts);
+  kT2Pts.style.color = netT2Pts >= 0 ? "var(--mint)" : "var(--red)";
+  document.getElementById("kT2PtsSub").textContent = `Gross: +${grossT2Pts.toFixed(2)} pts`;
+
+  const kSlPts = document.getElementById("kSlPts");
+  kSlPts.textContent = `-${totalSlPts.toFixed(2)}`;
+  kSlPts.style.color = "var(--red)";
+  document.getElementById("kSlPtsSub").textContent = slCount ? `Avg SL: ${(totalSlPts / slCount).toFixed(2)} pts` : "Avg SL: 0";
+
   document.getElementById("tableTitle").textContent = `${refTime} IST Breakout Trades (${curSym} ${curTf})`;
-  document.getElementById("thead").innerHTML = "<tr><th>#</th><th>Ref Candle</th><th>Side</th><th>Entry</th><th>Exit</th><th>Result</th><th>Return %</th></tr>";
+  document.getElementById("thead").innerHTML = "<tr><th>#</th><th>Ref Candle</th><th>Side</th><th>Entry</th><th>SL Pts</th><th>CTC Pts</th><th>1:1 Pts</th><th>1:1.5 Pts</th><th>Exit</th><th>Result</th><th>Return %</th></tr>";
   document.getElementById("tbody").innerHTML = trades.slice().reverse().map((t, i) => `
     <tr>
       <td>${n - i}</td>
       <td>${t.refTime}</td>
       <td class="${t.side === 'CALL' ? 'pos' : 'neg'}">${t.side}</td>
       <td>${t.entryPrice.toFixed(2)}</td>
+      <td class="neg">${t.slPts.toFixed(2)}</td>
+      <td class="amber">${t.ctcPts.toFixed(2)}</td>
+      <td class="sky">${t.t1Pts.toFixed(2)}</td>
+      <td class="pos">${t.t2Pts.toFixed(2)}</td>
       <td>${t.exitPrice.toFixed(2)}</td>
       <td class="${t.result === 'SL' ? 'neg' : (t.result === 'CTC' ? 'amber' : 'pos')}">${t.result}</td>
       <td class="${t.ret >= 0 ? 'pos' : 'neg'}">${t.ret >= 0 ? '+' : ''}${t.ret.toFixed(2)}%</td>
@@ -749,6 +796,7 @@ function runBacktest() {
   if (strat === "breakout530") return runBreakout530();
 
   document.getElementById("boKpis").style.display = "none";
+  document.getElementById("ptsKpis").style.display = "none";
   document.getElementById("tableTitle").textContent = "Backtest Trades (IST)";
   const p1 = +document.getElementById("p1").value || 6;
   const p2 = +document.getElementById("p2").value || 1.5;
@@ -815,8 +863,8 @@ document.getElementById("viewRawBtn").onclick = renderRaw;
 document.getElementById("exportBtn").onclick = () => {
   if (!lastTrades.length) return;
   const csv = lastTrades[0].side
-    ? ["RefCandle_IST,Side,EntryTime_IST,EntryPrice,ExitTime_IST,ExitPrice,Result,ReturnPct",
-        ...lastTrades.map(t => `${t.refTime},${t.side},${t.entryTime},${t.entryPrice},${t.exitTime},${t.exitPrice},${t.result},${t.ret.toFixed(4)}`)
+    ? ["RefCandle_IST,Side,EntryTime_IST,EntryPrice,SL_Pts,CTC_Pts,T1_Pts,T2_Pts,ExitTime_IST,ExitPrice,Result,ReturnPct",
+        ...lastTrades.map(t => `${t.refTime},${t.side},${t.entryTime},${t.entryPrice},${t.slPts.toFixed(2)},${t.ctcPts.toFixed(2)},${t.t1Pts.toFixed(2)},${t.t2Pts.toFixed(2)},${t.exitTime},${t.exitPrice},${t.result},${t.ret.toFixed(4)}`)
       ].join("\n")
     : ["EntryTime_IST,EntryPrice,ExitTime_IST,ExitPrice,ReturnPct",
         ...lastTrades.map(t => `${t.entryTime},${t.entryPrice},${t.exitTime},${t.exitPrice},${t.ret.toFixed(4)}`)
