@@ -307,6 +307,19 @@
     .ret-grid { grid-template-columns: repeat(2, 1fr); }
   }
 
+  /* Monthly P/L Sub-tables */
+  .m-wrap {
+    margin-top: 10px;
+    background: rgba(9, 14, 24, 0.55);
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 10px;
+    overflow-x: auto;
+    max-height: 260px;
+  }
+  .m-wrap table { min-width: 560px; }
+  .m-wrap th, .m-wrap td { padding: 7px 9px; font-size: 11.5px; }
+  .m-head-lbl { font-size: 12px; font-weight: 700; color: #cbd5e1; margin-top: 8px; margin-bottom: 4px; }
+
   /* Table */
   .table-title { font-size: 14px; font-weight: 700; color: #f8fafc; margin-bottom: 8px; }
   .table-wrap {
@@ -318,7 +331,7 @@
   }
   table { width: 100%; border-collapse: collapse; min-width: 1120px; }
   th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12px; }
-  th { background: rgba(255,255,255,0.05); color: #cbd5e1; font-weight: 600; position: sticky; top: 0; white-space: nowrap; }
+  th { background: rgba(255,255,255,0.05); color: #cbd5e1; font-weight: 600; position: sticky; top: 0; white-space: nowrap; z-index: 2; }
   td { color: #e2e8f0; white-space: nowrap; }
   td:first-child { color: var(--sky); font-weight: 600; }
   .pos { color: var(--green); font-weight: 700; }
@@ -431,6 +444,15 @@
     <div class="kpi kpi-red"><div class="label">Total SL Pts Loss</div><div class="val" id="kSlPts">0</div><div class="sub" id="kSlPtsSub">Avg SL: 0</div></div>
   </div>
 
+  <!-- Normal Monthly P/L Box -->
+  <div class="ret-box" id="normMonthlyBox">
+    <div class="ret-head">
+      <div class="ret-title">Normal Breakout — Monthly Profit / Loss (Points)</div>
+      <div class="ret-badge" id="normMCount">0 Months</div>
+    </div>
+    <div class="m-wrap" id="normMTable"></div>
+  </div>
+
   <!-- 30% Retracement Entry Box (Same 24h) -->
   <div class="ret-box" id="ret30Box">
     <div class="ret-head">
@@ -449,6 +471,8 @@
       <div class="kpi kpi-mint"><div class="label">1:1.5 Total Pts</div><div class="val" id="r30T2Pts">0</div><div class="sub" id="r30T2PtsSub">Gross: 0</div></div>
       <div class="kpi kpi-red"><div class="label">SL Total Pts Loss</div><div class="val" id="r30SlPts">0</div><div class="sub" id="r30SlPtsSub">Avg SL: 0</div></div>
     </div>
+    <div class="m-head-lbl">Monthly Profit / Loss (Points)</div>
+    <div class="m-wrap" id="r30MTable"></div>
   </div>
 
   <!-- 50% Retracement Entry Box (Same 24h) -->
@@ -469,6 +493,8 @@
       <div class="kpi kpi-mint"><div class="label">1:1.5 Total Pts</div><div class="val" id="r50T2Pts">0</div><div class="sub" id="r50T2PtsSub">Gross: 0</div></div>
       <div class="kpi kpi-red"><div class="label">SL Total Pts Loss</div><div class="val" id="r50SlPts">0</div><div class="sub" id="r50SlPtsSub">Avg SL: 0</div></div>
     </div>
+    <div class="m-head-lbl">Monthly Profit / Loss (Points)</div>
+    <div class="m-wrap" id="r50MTable"></div>
   </div>
 
   <!-- 30% Retracement — CTC target se pahele entry wala box (High Break Only, Same 24h) -->
@@ -489,6 +515,8 @@
       <div class="kpi kpi-mint"><div class="label">1:1.5 Total Pts</div><div class="val" id="p30T2Pts">0</div><div class="sub" id="p30T2PtsSub">Gross: 0</div></div>
       <div class="kpi kpi-red"><div class="label">SL Total Pts Loss</div><div class="val" id="p30SlPts">0</div><div class="sub" id="p30SlPtsSub">Avg SL: 0</div></div>
     </div>
+    <div class="m-head-lbl">Monthly Profit / Loss (Points)</div>
+    <div class="m-wrap" id="p30MTable"></div>
   </div>
 
   <!-- 50% Retracement — CTC target se pahele entry wala box (High Break Only, Same 24h) -->
@@ -509,6 +537,8 @@
       <div class="kpi kpi-mint"><div class="label">1:1.5 Total Pts</div><div class="val" id="p50T2Pts">0</div><div class="sub" id="p50T2PtsSub">Gross: 0</div></div>
       <div class="kpi kpi-red"><div class="label">SL Total Pts Loss</div><div class="val" id="p50SlPts">0</div><div class="sub" id="p50SlPtsSub">Avg SL: 0</div></div>
     </div>
+    <div class="m-head-lbl">Monthly Profit / Loss (Points)</div>
+    <div class="m-wrap" id="p50MTable"></div>
   </div>
 
   <div class="table-title" id="tableTitle">Backtest Trades (IST)</div>
@@ -705,7 +735,42 @@ function isTimeMatch(candleHHMM, refHHMM, tfMin) {
 }
 function fmtPts(v) { return (v >= 0 ? "+" : "") + v.toFixed(2); }
 
-function evalRetrace(rows, refTimeMs, entryIdx, side, entryPrice, slInit, size, retFrac, preCtcHighBreakOnly = false) {
+function renderMonthlyTable(containerId, items) {
+  const map = {};
+  for (const x of items) {
+    const m = x.month;
+    if (!map[m]) map[m] = { n: 0, slN: 0, ctc: 0, t1: 0, t2: 0, slPts: 0 };
+    map[m].n++;
+    if (x.hitSl) { map[m].slN++; map[m].slPts += x.slPts; }
+    map[m].ctc += x.hitCtc ? x.ctcPts : (x.hitSl ? -x.slPts : 0);
+    map[m].t1  += x.hitT1  ? x.t1Pts  : (x.hitSl ? -x.slPts : 0);
+    map[m].t2  += x.hitT2  ? x.t2Pts  : (x.hitSl ? -x.slPts : 0);
+  }
+  const months = Object.keys(map).sort().reverse();
+  const el = document.getElementById(containerId);
+  if (!months.length) {
+    el.innerHTML = "<div style='padding:10px;color:#94a3b8;font-size:11.5px;'>No triggered trades for monthly breakdown.</div>";
+    return 0;
+  }
+  el.innerHTML = `<table>
+    <thead><tr><th>Month</th><th>Trades</th><th>SL</th><th>CTC Net Pts</th><th>1:1 Net Pts</th><th>1:1.5 Net Pts</th><th>SL Loss Pts</th></tr></thead>
+    <tbody>${months.map(m => {
+      const d = map[m];
+      return `<tr>
+        <td>${m}</td>
+        <td>${d.n}</td>
+        <td class="neg">${d.slN}</td>
+        <td class="${d.ctc >= 0 ? 'amber' : 'neg'}">${fmtPts(d.ctc)}</td>
+        <td class="${d.t1 >= 0 ? 'pos' : 'neg'}">${fmtPts(d.t1)}</td>
+        <td class="${d.t2 >= 0 ? 'pos' : 'neg'}">${fmtPts(d.t2)}</td>
+        <td class="neg">-${d.slPts.toFixed(2)}</td>
+      </tr>`;
+    }).join("")}</tbody>
+  </table>`;
+  return months.length;
+}
+
+function evalRetrace(rows, month, refTimeMs, entryIdx, side, entryPrice, slInit, size, retFrac, preCtcHighBreakOnly = false) {
   const retDist = size * retFrac;
   const addPrice = side === "CALL" ? entryPrice - retDist : entryPrice + retDist;
   const ctcPrice = side === "CALL" ? entryPrice + size * 0.5 : entryPrice - size * 0.5;
@@ -718,10 +783,10 @@ function evalRetrace(rows, refTimeMs, entryIdx, side, entryPrice, slInit, size, 
   const t2Pts  = size * (1.5 + retFrac);
 
   if (preCtcHighBreakOnly && side !== "CALL") {
-    return { triggered: false, hitCtc: false, hitT1: false, hitT2: false, hitSl: false, slPts, ctcPts, t1Pts, t2Pts };
+    return { month, triggered: false, hitCtc: false, hitT1: false, hitT2: false, hitSl: false, slPts, ctcPts, t1Pts, t2Pts };
   }
 
-  const cutoffMs = refTimeMs + 24 * 3600 * 1000; // Same 24-hour window (before next day's 05:30 IST)
+  const cutoffMs = refTimeMs + 24 * 3600 * 1000;
 
   let triggered = false;
   let ctcReached = false;
@@ -734,7 +799,6 @@ function evalRetrace(rows, refTimeMs, entryIdx, side, entryPrice, slInit, size, 
     const inSame24h = (refTimeMs === 0 || barMs === 0) ? true : (barMs < cutoffMs);
 
     if (side === "CALL") {
-      // Allow retracement trigger ONLY inside the same 24-hour window
       if (!triggered && inSame24h && !ctcReached && bar.l <= addPrice && bar.l > slInit) {
         if (preCtcHighBreakOnly) {
           if (bar.h < ctcPrice) triggered = true;
@@ -742,7 +806,6 @@ function evalRetrace(rows, refTimeMs, entryIdx, side, entryPrice, slInit, size, 
           triggered = true;
         }
       }
-      // If 24h passed and retracement never triggered, stop checking
       if (!triggered && !inSame24h) break;
 
       if (bar.l <= activeSl) {
@@ -774,7 +837,7 @@ function evalRetrace(rows, refTimeMs, entryIdx, side, entryPrice, slInit, size, 
     }
   }
 
-  return { triggered, hitCtc, hitT1, hitT2, hitSl, slPts, ctcPts, t1Pts, t2Pts };
+  return { month, triggered, hitCtc, hitT1, hitT2, hitSl, slPts, ctcPts, t1Pts, t2Pts };
 }
 
 function fillRetBox(prefix, totalTrades, list) {
@@ -819,6 +882,8 @@ function fillRetBox(prefix, totalTrades, list) {
   const eS = document.getElementById(`${prefix}SlPts`);
   eS.textContent = `-${totalSl.toFixed(2)}`; eS.style.color = "var(--red)";
   document.getElementById(`${prefix}SlPtsSub`).textContent = slN ? `Avg SL: ${(totalSl / slN).toFixed(2)} pts` : "Avg SL: 0";
+
+  renderMonthlyTable(`${prefix}MTable`, trig);
 }
 
 function runBreakout530() {
@@ -884,11 +949,12 @@ function runBreakout530() {
       }
     }
 
+    const month = r.t.slice(0, 7);
     const refTimeMs = parseISTMs(r.t);
-    const r30 = evalRetrace(curRows, refTimeMs, entryIdx, side, entryPrice, slInit, size, 0.30, false);
-    const r50 = evalRetrace(curRows, refTimeMs, entryIdx, side, entryPrice, slInit, size, 0.50, false);
-    const p30 = evalRetrace(curRows, refTimeMs, entryIdx, side, entryPrice, slInit, size, 0.30, true);
-    const p50 = evalRetrace(curRows, refTimeMs, entryIdx, side, entryPrice, slInit, size, 0.50, true);
+    const r30 = evalRetrace(curRows, month, refTimeMs, entryIdx, side, entryPrice, slInit, size, 0.30, false);
+    const r50 = evalRetrace(curRows, month, refTimeMs, entryIdx, side, entryPrice, slInit, size, 0.50, false);
+    const p30 = evalRetrace(curRows, month, refTimeMs, entryIdx, side, entryPrice, slInit, size, 0.30, true);
+    const p50 = evalRetrace(curRows, month, refTimeMs, entryIdx, side, entryPrice, slInit, size, 0.50, true);
     r30List.push(r30); r50List.push(r50);
     p30List.push(p30); p50List.push(p50);
 
@@ -897,7 +963,7 @@ function runBreakout530() {
       : ((entryPrice - exitPrice) / entryPrice) * 100;
 
     trades.push({
-      refTime: r.t, side, entryTime: curRows[entryIdx].t, entryPrice,
+      month, refTime: r.t, side, entryTime: curRows[entryIdx].t, entryPrice,
       exitTime, exitPrice, size, slPts, ctcPts, t1Pts, t2Pts,
       hitCtc, hitT1, hitT2, hitSl, result, ret, r30, r50, p30, p50
     });
@@ -957,6 +1023,10 @@ function runBreakout530() {
   kSlPts.textContent = `-${totalSlPts.toFixed(2)}`; kSlPts.style.color = "var(--red)";
   document.getElementById("kSlPtsSub").textContent = slCount ? `Avg SL: ${(totalSlPts / slCount).toFixed(2)} pts` : "Avg SL: 0";
 
+  document.getElementById("normMonthlyBox").style.display = "block";
+  const mCount = renderMonthlyTable("normMTable", trades);
+  document.getElementById("normMCount").textContent = `${mCount} Months`;
+
   document.getElementById("ret30Box").style.display = "block";
   document.getElementById("ret50Box").style.display = "block";
   document.getElementById("pre30Box").style.display = "block";
@@ -996,6 +1066,7 @@ function runBacktest() {
 
   document.getElementById("boKpis").style.display = "none";
   document.getElementById("ptsKpis").style.display = "none";
+  document.getElementById("normMonthlyBox").style.display = "none";
   document.getElementById("ret30Box").style.display = "none";
   document.getElementById("ret50Box").style.display = "none";
   document.getElementById("pre30Box").style.display = "none";
