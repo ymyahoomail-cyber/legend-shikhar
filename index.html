@@ -336,7 +336,7 @@
     <div>
       <div class="title">Legend Shikhar</div>
       <div class="badges-row">
-        <span class="badge">IST • No Charts • GitHub + 10k Live</span>
+        <span class="badge">IST • No Charts • GitHub CSV Only</span>
         <span class="badge" id="dataCount">Rows: 0</span>
       </div>
     </div>
@@ -366,7 +366,7 @@
   <div class="controls">
     <div class="ctrl-row ctrl-2">
       <label class="btn">Upload CSV<input type="file" id="csvInput" accept=".csv" multiple></label>
-      <button class="btn" id="fetchLiveBtn">Refresh Live 10k (BTC/ETH)</button>
+      <button class="btn" id="reloadCsvBtn">Reload GitHub CSV</button>
     </div>
     <div class="ctrl-row ctrl-mid">
       <select id="strategySel">
@@ -391,7 +391,7 @@
       <button class="btn" id="exportBtn">Export Trades CSV</button>
       <button class="btn" id="viewRawBtn">Raw IST Data</button>
     </div>
-    <div class="status" id="statusMsg">Loading data automatically from GitHub...</div>
+    <div class="status" id="statusMsg">Loading CSV from GitHub...</div>
   </div>
 
   <!-- Main KPI Summary -->
@@ -513,43 +513,6 @@ function parseCSV(text) {
   return rows;
 }
 
-function mergeRows(baseRows, liveRows) {
-  const map = new Map();
-  for (const r of baseRows) map.set(r.t, r);
-  for (const r of liveRows) map.set(r.t, r);
-  return [...map.values()].sort((a, b) => a.t.localeCompare(b.t));
-}
-
-function toIST(ms) {
-  return new Date(ms + 5.5 * 3600 * 1000).toISOString().replace("T", " ").slice(0, 19);
-}
-
-async function fetchBinanceLive(symName, tf, targetCount = 10000) {
-  if (symName !== "BTCUSD" && symName !== "ETHUSD") return [];
-  const map = { "1m":"1m","5m":"5m","15m":"15m","30m":"30m","1h":"1h","2h":"2h","4h":"4h","1d":"1d","1wk":"1w","1mo":"1M" };
-  const sym = symName === "BTCUSD" ? "BTCUSDT" : "ETHUSDT";
-  const interval = map[tf];
-  let all = [];
-  let endTime = null;
-  const maxBatches = Math.ceil(targetCount / 1000);
-
-  for (let b = 0; b < maxBatches; b++) {
-    setStatus(`Fetching ${symName} ${tf} from Binance... (${all.length}/${targetCount})`);
-    let url = `https://api.binance.com/api/v3/klines?symbol=${sym}&interval=${interval}&limit=1000`;
-    if (endTime) url += `&endTime=${endTime}`;
-    try {
-      const r = await fetch(url);
-      const data = await r.json();
-      if (!Array.isArray(data) || !data.length) break;
-      const batch = data.map(k => ({ t: toIST(k[0]), o:+k[1], h:+k[2], l:+k[3], c:+k[4], v:+k[5] }));
-      all = batch.concat(all);
-      endTime = data[0][0] - 1;
-      if (data.length < 1000) break;
-    } catch { break; }
-  }
-  return all;
-}
-
 async function loadFromGitHub(symName, tf) {
   const url = `./${symName}_${tf}_IST.csv?v=${Date.now()}`;
   try {
@@ -561,17 +524,12 @@ async function loadFromGitHub(symName, tf) {
 
 async function loadCurrent() {
   const key = `${curSym}_${curTf}`;
-  setStatus(`Loading ${key}...`);
+  setStatus(`Loading ${key} from GitHub CSV...`);
   let rows = await loadFromGitHub(curSym, curTf);
-  if (!rows.length) rows = await getDB(key);
-  let sourceLabel = rows.length ? "GitHub CSV" : "No CSV";
-
-  if (curSym === "BTCUSD" || curSym === "ETHUSD") {
-    const live = await fetchBinanceLive(curSym, curTf, 10000);
-    if (live.length) {
-      rows = mergeRows(rows, live);
-      sourceLabel = sourceLabel === "GitHub CSV" ? "GitHub + Live Binance 10k" : "Live Binance 10k";
-    }
+  let sourceLabel = rows.length ? "GitHub CSV" : "";
+  if (!rows.length) {
+    rows = await getDB(key);
+    if (rows.length) sourceLabel = "Local Uploaded CSV";
   }
   curRows = rows;
   document.getElementById("dataCount").textContent = `Rows: ${curRows.length}`;
@@ -580,7 +538,7 @@ async function loadCurrent() {
     setStatus(`Loaded ${key} (${curRows.length} IST rows) • Source: ${sourceLabel}`);
     showRaw ? renderRaw() : runBacktest();
   } else {
-    setStatus(`No data found for ${key}. Upload ${key}_IST.csv to GitHub.`);
+    setStatus(`No CSV found for ${key}. Upload ${key}_IST.csv to GitHub or use Upload CSV.`);
     document.getElementById("thead").innerHTML = "";
     document.getElementById("tbody").innerHTML = "";
   }
@@ -634,18 +592,7 @@ document.getElementById("tfTabs").addEventListener("click", e => {
   loadCurrent();
 });
 
-document.getElementById("fetchLiveBtn").addEventListener("click", async () => {
-  if (curSym !== "BTCUSD" && curSym !== "ETHUSD") {
-    return setStatus("Live Binance 10k sync is for BTCUSD & ETHUSD only. XAUUSD/USOIL load from GitHub CSV.");
-  }
-  const live = await fetchBinanceLive(curSym, curTf, 10000);
-  if (!live.length) return setStatus("Live fetch failed.");
-  curRows = mergeRows(curRows, live);
-  await saveDB(`${curSym}_${curTf}`, curRows);
-  document.getElementById("dataCount").textContent = `Rows: ${curRows.length}`;
-  setStatus(`Synced! Total ${curRows.length} IST rows (GitHub + Live Binance 10k).`);
-  showRaw ? renderRaw() : runBacktest();
-});
+document.getElementById("reloadCsvBtn").addEventListener("click", loadCurrent);
 
 function calcEMA(arr, p) {
   const k = 2 / (p + 1), out = [];
@@ -715,37 +662,27 @@ function evalRetrace(rows, entryIdx, side, entryPrice, slInit, size, retFrac) {
   for (let k = entryIdx; k < rows.length; k++) {
     const bar = rows[k];
     if (side === "CALL") {
-      if (!triggered && !hitCtc && bar.l <= addPrice && bar.l > slInit) {
-        triggered = true;
-      }
-      if (bar.l <= activeSl) {
-        if (!hitCtc) hitSl = true;
-        break;
-      }
+      if (!triggered && !hitCtc && bar.l <= addPrice && bar.l > slInit) triggered = true;
+      if (bar.l <= activeSl) { if (!hitCtc) hitSl = true; break; }
       if (!hitCtc && bar.h >= ctcPrice) { hitCtc = true; activeSl = entryPrice; }
-      if (!hitT1 && bar.h >= t1Price) { hitT1 = true; }
+      if (!hitT1 && bar.h >= t1Price) hitT1 = true;
       if (bar.h >= t2Price) { hitT2 = true; break; }
     } else {
-      if (!triggered && !hitCtc && bar.h >= addPrice && bar.h < slInit) {
-        triggered = true;
-      }
-      if (bar.h >= activeSl) {
-        if (!hitCtc) hitSl = true;
-        break;
-      }
+      if (!triggered && !hitCtc && bar.h >= addPrice && bar.h < slInit) triggered = true;
+      if (bar.h >= activeSl) { if (!hitCtc) hitSl = true; break; }
       if (!hitCtc && bar.l <= ctcPrice) { hitCtc = true; activeSl = entryPrice; }
-      if (!hitT1 && bar.l <= t1Price) { hitT1 = true; }
+      if (!hitT1 && bar.l <= t1Price) hitT1 = true;
       if (bar.l <= t2Price) { hitT2 = true; break; }
     }
   }
 
-  // Points for ONLY the retracement lot (addPrice -> target or SL)
-  const slPts  = size * (1 - retFrac);
-  const ctcPts = size * (0.5 + retFrac);
-  const t1Pts  = size * (1.0 + retFrac);
-  const t2Pts  = size * (1.5 + retFrac);
-
-  return { triggered, hitCtc, hitT1, hitT2, hitSl, slPts, ctcPts, t1Pts, t2Pts };
+  return {
+    triggered, hitCtc, hitT1, hitT2, hitSl,
+    slPts:  size * (1 - retFrac),
+    ctcPts: size * (0.5 + retFrac),
+    t1Pts:  size * (1.0 + retFrac),
+    t2Pts:  size * (1.5 + retFrac)
+  };
 }
 
 function fillRetBox(prefix, totalTrades, list) {
@@ -796,15 +733,11 @@ function runBreakout530() {
   const refTime = document.getElementById("refTime").value || "05:30";
   const maxWait = Math.max(1, +document.getElementById("maxWait").value || 1);
   const tfMin = getTfMinutes(curTf);
-  const trades = [];
-  const r30List = [];
-  const r50List = [];
+  const trades = [], r30List = [], r50List = [];
 
   for (let i = 0; i < curRows.length - 1; i++) {
     const r = curRows[i];
-    const hhmm = r.t.slice(11, 16);
-    if (!isTimeMatch(hhmm, refTime, tfMin)) continue;
-
+    if (!isTimeMatch(r.t.slice(11, 16), refTime, tfMin)) continue;
     const high = r.h, low = r.l, size = high - low;
     if (size <= 0) continue;
 
@@ -840,7 +773,7 @@ function runBreakout530() {
           exitPrice = activeSl; exitTime = bar.t; break;
         }
         if (!hitCtc && bar.h >= ctcPrice) { hitCtc = true; activeSl = entryPrice; }
-        if (!hitT1 && bar.h >= t1Price) { hitT1 = true; }
+        if (!hitT1 && bar.h >= t1Price) hitT1 = true;
         if (bar.h >= t2Price) { hitT2 = true; result = "1:1.5"; exitPrice = t2Price; exitTime = bar.t; break; }
       } else {
         if (bar.h >= activeSl) {
@@ -848,7 +781,7 @@ function runBreakout530() {
           exitPrice = activeSl; exitTime = bar.t; break;
         }
         if (!hitCtc && bar.l <= ctcPrice) { hitCtc = true; activeSl = entryPrice; }
-        if (!hitT1 && bar.l <= t1Price) { hitT1 = true; }
+        if (!hitT1 && bar.l <= t1Price) hitT1 = true;
         if (bar.l <= t2Price) { hitT2 = true; result = "1:1.5"; exitPrice = t2Price; exitTime = bar.t; break; }
       }
       if (k === curRows.length - 1) {
@@ -859,8 +792,7 @@ function runBreakout530() {
 
     const r30 = evalRetrace(curRows, entryIdx, side, entryPrice, slInit, size, 0.30);
     const r50 = evalRetrace(curRows, entryIdx, side, entryPrice, slInit, size, 0.50);
-    r30List.push(r30);
-    r50List.push(r50);
+    r30List.push(r30); r50List.push(r50);
 
     const ret = side === "CALL"
       ? ((exitPrice - entryPrice) / entryPrice) * 100
@@ -880,7 +812,6 @@ function runBreakout530() {
   const t2Count  = trades.filter(t => t.hitT2).length;
   const slCount  = trades.filter(t => t.hitSl).length;
   const wins = trades.filter(t => t.ret > 0).length;
-  const losses = slCount;
   const totRet = trades.reduce((a, b) => a + b.ret, 0);
   const avg = n ? totRet / n : 0;
 
@@ -894,7 +825,7 @@ function runBreakout530() {
   const netT2Pts  = trades.reduce((a, b) => a + (b.hitT2 ? b.t2Pts : (b.hitSl ? -b.slPts : 0)), 0);
 
   document.getElementById("kTrades").textContent = n;
-  document.getElementById("kWL").textContent = `${wins} / ${losses}`;
+  document.getElementById("kWL").textContent = `${wins} / ${slCount}`;
   document.getElementById("kWinPct").textContent = n ? ((t1Count / n) * 100).toFixed(2) + "%" : "0%";
   const kRet = document.getElementById("kRet");
   kRet.textContent = (totRet >= 0 ? "+" : "") + totRet.toFixed(2) + "%";
@@ -992,12 +923,11 @@ function runBacktest() {
   }
   lastTrades = trades;
   const wins = trades.filter(t => t.ret > 0).length;
-  const losses = trades.length - wins;
   const totRet = trades.reduce((a, b) => a + b.ret, 0);
   const avg = trades.length ? totRet / trades.length : 0;
 
   document.getElementById("kTrades").textContent = trades.length;
-  document.getElementById("kWL").textContent = `${wins} / ${losses}`;
+  document.getElementById("kWL").textContent = `${wins} / ${trades.length - wins}`;
   document.getElementById("kWinPct").textContent = trades.length ? ((wins / trades.length) * 100).toFixed(2) + "%" : "0%";
   const kRet = document.getElementById("kRet");
   kRet.textContent = (totRet >= 0 ? "+" : "") + totRet.toFixed(2) + "%";
