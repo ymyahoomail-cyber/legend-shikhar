@@ -307,23 +307,31 @@
     .ret-grid { grid-template-columns: repeat(2, 1fr); }
   }
 
-  /* Monthly P/L Sub-tables */
+  /* Monthly P/L & Entry Log Sub-tables (Fixed solid sticky header) */
   .m-wrap {
-    margin-top: 10px;
-    background: rgba(9, 14, 24, 0.55);
-    border: 1px solid rgba(255,255,255,0.09);
+    margin-top: 6px;
+    background: rgba(9, 14, 24, 0.72);
+    border: 1px solid rgba(255,255,255,0.10);
     border-radius: 10px;
-    overflow-x: auto;
-    max-height: 260px;
+    overflow: auto;
+    max-height: 240px;
   }
   .m-wrap table { min-width: 560px; }
+  .m-wrap th {
+    background: #101b2d;
+    color: #cbd5e1;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+  }
   .m-wrap th, .m-wrap td { padding: 7px 9px; font-size: 11.5px; }
-  .m-head-lbl { font-size: 12px; font-weight: 700; color: #cbd5e1; margin-top: 8px; margin-bottom: 4px; }
+  .m-head-lbl { font-size: 12px; font-weight: 700; color: #cbd5e1; margin-top: 10px; margin-bottom: 4px; }
 
-  /* Table */
+  /* Main Table */
   .table-title { font-size: 14px; font-weight: 700; color: #f8fafc; margin-bottom: 8px; }
   .table-wrap {
-    background: rgba(9, 14, 24, 0.72);
+    background: rgba(9, 14, 24, 0.78);
     border: 1px solid var(--border);
     border-radius: 13px;
     overflow-x: auto;
@@ -331,7 +339,7 @@
   }
   table { width: 100%; border-collapse: collapse; min-width: 1120px; }
   th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12px; }
-  th { background: rgba(255,255,255,0.05); color: #cbd5e1; font-weight: 600; position: sticky; top: 0; white-space: nowrap; z-index: 2; }
+  th { background: #101b2d; color: #cbd5e1; font-weight: 600; position: sticky; top: 0; white-space: nowrap; z-index: 2; }
   td { color: #e2e8f0; white-space: nowrap; }
   td:first-child { color: var(--sky); font-weight: 600; }
   .pos { color: var(--green); font-weight: 700; }
@@ -473,6 +481,8 @@
     </div>
     <div class="m-head-lbl">Monthly Profit / Loss (Points)</div>
     <div class="m-wrap" id="r30MTable"></div>
+    <div class="m-head-lbl" id="r30LogTitle">30% Retracement Entry Date &amp; Time Log (IST)</div>
+    <div class="m-wrap" id="r30LogTable"></div>
   </div>
 
   <!-- 50% Retracement Entry Box (Same 24h) -->
@@ -495,6 +505,8 @@
     </div>
     <div class="m-head-lbl">Monthly Profit / Loss (Points)</div>
     <div class="m-wrap" id="r50MTable"></div>
+    <div class="m-head-lbl" id="r50LogTitle">50% Retracement Entry Date &amp; Time Log (IST)</div>
+    <div class="m-wrap" id="r50LogTable"></div>
   </div>
 
   <!-- 30% Retracement — CTC target se pahele entry wala box (High Break Only, Same 24h) -->
@@ -597,6 +609,10 @@ function parseISTMs(tStr) {
   const iso = tStr.replace(" ", "T");
   const ms = Date.parse(iso);
   return isNaN(ms) ? 0 : ms;
+}
+
+function fmtNoSec(tStr) {
+  return tStr ? tStr.slice(0, 16) : "—";
 }
 
 async function loadFromGitHub(symName, tf) {
@@ -770,7 +786,33 @@ function renderMonthlyTable(containerId, items) {
   return months.length;
 }
 
-function evalRetrace(rows, month, refTimeMs, entryIdx, side, entryPrice, slInit, size, retFrac, preCtcHighBreakOnly = false) {
+function renderEntryLogTable(containerId, items) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  const list = items.slice().reverse();
+  if (!list.length) {
+    el.innerHTML = "<div style='padding:10px;color:#94a3b8;font-size:11.5px;'>No triggered retracement entries yet.</div>";
+    return;
+  }
+  el.innerHTML = `<table>
+    <thead><tr><th>#</th><th>Ref Candle</th><th>Side</th><th>Retracement Entry (IST)</th><th>Add Price</th><th>TF</th><th>Status / Pts</th></tr></thead>
+    <tbody>${list.map((x, idx) => {
+      const status = x.hitSl ? `SL (-${x.slPts.toFixed(2)})` : (x.hitT2 ? `1:1.5 (+${x.t2Pts.toFixed(2)})` : (x.hitT1 ? `1:1 (+${x.t1Pts.toFixed(2)})` : (x.hitCtc ? `CTC (+${x.ctcPts.toFixed(2)})` : "OPEN")));
+      const cls = x.hitSl ? "neg" : (x.hitCtc && !x.hitT1 ? "amber" : "pos");
+      return `<tr>
+        <td>${list.length - idx}</td>
+        <td>${fmtNoSec(x.refTime)}</td>
+        <td class="${x.side === 'CALL' ? 'pos' : 'neg'}">${x.side}</td>
+        <td class="sky">${fmtNoSec(x.entryTime)}</td>
+        <td>${x.addPrice.toFixed(2)}</td>
+        <td>${curTf}</td>
+        <td class="${cls}">${status}</td>
+      </tr>`;
+    }).join("")}</tbody>
+  </table>`;
+}
+
+function evalRetrace(rows, month, refTime, refTimeMs, entryIdx, side, entryPrice, slInit, size, retFrac, preCtcHighBreakOnly = false) {
   const retDist = size * retFrac;
   const addPrice = side === "CALL" ? entryPrice - retDist : entryPrice + retDist;
   const ctcPrice = side === "CALL" ? entryPrice + size * 0.5 : entryPrice - size * 0.5;
@@ -783,12 +825,12 @@ function evalRetrace(rows, month, refTimeMs, entryIdx, side, entryPrice, slInit,
   const t2Pts  = size * (1.5 + retFrac);
 
   if (preCtcHighBreakOnly && side !== "CALL") {
-    return { month, triggered: false, hitCtc: false, hitT1: false, hitT2: false, hitSl: false, slPts, ctcPts, t1Pts, t2Pts };
+    return { month, refTime, side, addPrice, entryTime: "", triggered: false, hitCtc: false, hitT1: false, hitT2: false, hitSl: false, slPts, ctcPts, t1Pts, t2Pts };
   }
 
   const cutoffMs = refTimeMs + 24 * 3600 * 1000;
 
-  let triggered = false;
+  let triggered = false, entryTime = "";
   let ctcReached = false;
   let hitCtc = false, hitT1 = false, hitT2 = false, hitSl = false;
   let activeSl = slInit;
@@ -801,9 +843,9 @@ function evalRetrace(rows, month, refTimeMs, entryIdx, side, entryPrice, slInit,
     if (side === "CALL") {
       if (!triggered && inSame24h && !ctcReached && bar.l <= addPrice && bar.l > slInit) {
         if (preCtcHighBreakOnly) {
-          if (bar.h < ctcPrice) triggered = true;
+          if (bar.h < ctcPrice) { triggered = true; entryTime = bar.t; }
         } else {
-          triggered = true;
+          triggered = true; entryTime = bar.t;
         }
       }
       if (!triggered && !inSame24h) break;
@@ -822,7 +864,7 @@ function evalRetrace(rows, month, refTimeMs, entryIdx, side, entryPrice, slInit,
       if (ctcReached && !triggered && preCtcHighBreakOnly) break;
     } else {
       if (!triggered && inSame24h && !ctcReached && bar.h >= addPrice && bar.h < slInit) {
-        triggered = true;
+        triggered = true; entryTime = bar.t;
       }
       if (!triggered && !inSame24h) break;
 
@@ -837,10 +879,10 @@ function evalRetrace(rows, month, refTimeMs, entryIdx, side, entryPrice, slInit,
     }
   }
 
-  return { month, triggered, hitCtc, hitT1, hitT2, hitSl, slPts, ctcPts, t1Pts, t2Pts };
+  return { month, refTime, side, addPrice, entryTime, triggered, hitCtc, hitT1, hitT2, hitSl, slPts, ctcPts, t1Pts, t2Pts };
 }
 
-function fillRetBox(prefix, totalTrades, list) {
+function fillRetBox(prefix, totalTrades, list, showLog = false) {
   const trig = list.filter(x => x.triggered);
   const n = trig.length;
   const ctcN = trig.filter(x => x.hitCtc).length;
@@ -884,6 +926,9 @@ function fillRetBox(prefix, totalTrades, list) {
   document.getElementById(`${prefix}SlPtsSub`).textContent = slN ? `Avg SL: ${(totalSl / slN).toFixed(2)} pts` : "Avg SL: 0";
 
   renderMonthlyTable(`${prefix}MTable`, trig);
+  if (showLog) {
+    renderEntryLogTable(`${prefix}LogTable`, trig);
+  }
 }
 
 function runBreakout530() {
@@ -951,10 +996,10 @@ function runBreakout530() {
 
     const month = r.t.slice(0, 7);
     const refTimeMs = parseISTMs(r.t);
-    const r30 = evalRetrace(curRows, month, refTimeMs, entryIdx, side, entryPrice, slInit, size, 0.30, false);
-    const r50 = evalRetrace(curRows, month, refTimeMs, entryIdx, side, entryPrice, slInit, size, 0.50, false);
-    const p30 = evalRetrace(curRows, month, refTimeMs, entryIdx, side, entryPrice, slInit, size, 0.30, true);
-    const p50 = evalRetrace(curRows, month, refTimeMs, entryIdx, side, entryPrice, slInit, size, 0.50, true);
+    const r30 = evalRetrace(curRows, month, r.t, refTimeMs, entryIdx, side, entryPrice, slInit, size, 0.30, false);
+    const r50 = evalRetrace(curRows, month, r.t, refTimeMs, entryIdx, side, entryPrice, slInit, size, 0.50, false);
+    const p30 = evalRetrace(curRows, month, r.t, refTimeMs, entryIdx, side, entryPrice, slInit, size, 0.30, true);
+    const p50 = evalRetrace(curRows, month, r.t, refTimeMs, entryIdx, side, entryPrice, slInit, size, 0.50, true);
     r30List.push(r30); r50List.push(r50);
     p30List.push(p30); p50List.push(p50);
 
@@ -1031,10 +1076,13 @@ function runBreakout530() {
   document.getElementById("ret50Box").style.display = "block";
   document.getElementById("pre30Box").style.display = "block";
   document.getElementById("pre50Box").style.display = "block";
-  fillRetBox("r30", n, r30List);
-  fillRetBox("r50", n, r50List);
-  fillRetBox("p30", n, p30List);
-  fillRetBox("p50", n, p50List);
+  document.getElementById("r30LogTitle").textContent = `30% Retracement Entry Date & Time Log (IST • ${curTf})`;
+  document.getElementById("r50LogTitle").textContent = `50% Retracement Entry Date & Time Log (IST • ${curTf})`;
+
+  fillRetBox("r30", n, r30List, true);
+  fillRetBox("r50", n, r50List, true);
+  fillRetBox("p30", n, p30List, false);
+  fillRetBox("p50", n, p50List, false);
 
   const fmtRetCell = x => !x.triggered ? "—" : (x.hitSl ? `-${x.slPts.toFixed(1)}` : (x.hitT1 ? `+${x.t1Pts.toFixed(1)}` : (x.hitCtc ? `+${x.ctcPts.toFixed(1)}` : "OPEN")));
   document.getElementById("tableTitle").textContent = `${refTime} IST Breakout Trades (${curSym} ${curTf})`;
@@ -1042,7 +1090,7 @@ function runBreakout530() {
   document.getElementById("tbody").innerHTML = trades.slice().reverse().map((t, i) => `
     <tr>
       <td>${n - i}</td>
-      <td>${t.refTime}</td>
+      <td>${fmtNoSec(t.refTime)}</td>
       <td class="${t.side === 'CALL' ? 'pos' : 'neg'}">${t.side}</td>
       <td>${t.entryPrice.toFixed(2)}</td>
       <td class="neg">${t.slPts.toFixed(2)}</td>
@@ -1115,9 +1163,9 @@ function runBacktest() {
   document.getElementById("tbody").innerHTML = trades.slice().reverse().map((t, i) => `
     <tr>
       <td>${trades.length - i}</td>
-      <td>${t.entryTime}</td>
+      <td>${fmtNoSec(t.entryTime)}</td>
       <td>${t.entryPrice.toFixed(2)}</td>
-      <td>${t.exitTime}</td>
+      <td>${fmtNoSec(t.exitTime)}</td>
       <td>${t.exitPrice.toFixed(2)}</td>
       <td class="${t.ret >= 0 ? 'pos' : 'neg'}">${t.ret >= 0 ? '+' : ''}${t.ret.toFixed(2)}%</td>
     </tr>`).join("");
@@ -1128,7 +1176,7 @@ function renderRaw() {
   document.getElementById("tableTitle").textContent = "Raw IST Data";
   document.getElementById("thead").innerHTML = "<tr><th>Time (IST)</th><th>Open</th><th>High</th><th>Low</th><th>Close</th><th>Volume</th></tr>";
   document.getElementById("tbody").innerHTML = curRows.slice(-300).reverse().map(r => `
-    <tr><td>${r.t}</td><td>${r.o.toFixed(2)}</td><td>${r.h.toFixed(2)}</td><td>${r.l.toFixed(2)}</td><td>${r.c.toFixed(2)}</td><td>${r.v.toFixed(2)}</td></tr>`).join("");
+    <tr><td>${fmtNoSec(r.t)}</td><td>${r.o.toFixed(2)}</td><td>${r.h.toFixed(2)}</td><td>${r.l.toFixed(2)}</td><td>${r.c.toFixed(2)}</td><td>${r.v.toFixed(2)}</td></tr>`).join("");
 }
 
 document.getElementById("runBtn").onclick = runBacktest;
@@ -1136,11 +1184,11 @@ document.getElementById("viewRawBtn").onclick = renderRaw;
 document.getElementById("exportBtn").onclick = () => {
   if (!lastTrades.length) return;
   const csv = lastTrades[0].side
-    ? ["RefCandle_IST,Side,EntryTime_IST,EntryPrice,SL_Pts,CTC_Pts,T1_Pts,T2_Pts,R30_Triggered,R30_SL,R30_CTC,R30_T1,R30_T2,R50_Triggered,R50_SL,R50_CTC,R50_T1,R50_T2,P30_PreCTC_Triggered,P30_SL,P30_CTC,P30_T1,P30_T2,P50_PreCTC_Triggered,P50_SL,P50_CTC,P50_T1,P50_T2,ExitTime_IST,ExitPrice,Result,ReturnPct",
-        ...lastTrades.map(t => `${t.refTime},${t.side},${t.entryTime},${t.entryPrice},${t.slPts.toFixed(2)},${t.ctcPts.toFixed(2)},${t.t1Pts.toFixed(2)},${t.t2Pts.toFixed(2)},${t.r30.triggered},${t.r30.hitSl},${t.r30.hitCtc},${t.r30.hitT1},${t.r30.hitT2},${t.r50.triggered},${t.r50.hitSl},${t.r50.hitCtc},${t.r50.hitT1},${t.r50.hitT2},${t.p30.triggered},${t.p30.hitSl},${t.p30.hitCtc},${t.p30.hitT1},${t.p30.hitT2},${t.p50.triggered},${t.p50.hitSl},${t.p50.hitCtc},${t.p50.hitT1},${t.p50.hitT2},${t.exitTime},${t.exitPrice},${t.result},${t.ret.toFixed(4)}`)
+    ? ["RefCandle_IST,Side,EntryTime_IST,EntryPrice,SL_Pts,CTC_Pts,T1_Pts,T2_Pts,R30_Triggered,R30_EntryTime_IST,R30_SL,R30_CTC,R30_T1,R30_T2,R50_Triggered,R50_EntryTime_IST,R50_SL,R50_CTC,R50_T1,R50_T2,P30_PreCTC_Triggered,P30_SL,P30_CTC,P30_T1,P30_T2,P50_PreCTC_Triggered,P50_SL,P50_CTC,P50_T1,P50_T2,ExitTime_IST,ExitPrice,Result,ReturnPct",
+        ...lastTrades.map(t => `${fmtNoSec(t.refTime)},${t.side},${fmtNoSec(t.entryTime)},${t.entryPrice},${t.slPts.toFixed(2)},${t.ctcPts.toFixed(2)},${t.t1Pts.toFixed(2)},${t.t2Pts.toFixed(2)},${t.r30.triggered},${fmtNoSec(t.r30.entryTime)},${t.r30.hitSl},${t.r30.hitCtc},${t.r30.hitT1},${t.r30.hitT2},${t.r50.triggered},${fmtNoSec(t.r50.entryTime)},${t.r50.hitSl},${t.r50.hitCtc},${t.r50.hitT1},${t.r50.hitT2},${t.p30.triggered},${t.p30.hitSl},${t.p30.hitCtc},${t.p30.hitT1},${t.p30.hitT2},${t.p50.triggered},${t.p50.hitSl},${t.p50.hitCtc},${t.p50.hitT1},${t.p50.hitT2},${fmtNoSec(t.exitTime)},${t.exitPrice},${t.result},${t.ret.toFixed(4)}`)
       ].join("\n")
     : ["EntryTime_IST,EntryPrice,ExitTime_IST,ExitPrice,ReturnPct",
-        ...lastTrades.map(t => `${t.entryTime},${t.entryPrice},${t.exitTime},${t.exitPrice},${t.ret.toFixed(4)}`)
+        ...lastTrades.map(t => `${fmtNoSec(t.entryTime)},${t.entryPrice},${fmtNoSec(t.exitTime)},${t.exitPrice},${t.ret.toFixed(4)}`)
       ].join("\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
