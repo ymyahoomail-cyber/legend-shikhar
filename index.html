@@ -431,10 +431,10 @@
     <div class="kpi kpi-red"><div class="label">Total SL Pts Loss</div><div class="val" id="kSlPts">0</div><div class="sub" id="kSlPtsSub">Avg SL: 0</div></div>
   </div>
 
-  <!-- Existing 30% Retracement Entry Box -->
+  <!-- 30% Retracement Entry Box (Same 24h) -->
   <div class="ret-box" id="ret30Box">
     <div class="ret-head">
-      <div class="ret-title">30% Retracement Entry (1 Lot BO + 1 Lot Add @ 30% • Same SL)</div>
+      <div class="ret-title">30% Retracement Entry (1 Lot BO + 1 Lot Add @ 30% • Same SL • Same 24h)</div>
       <div class="ret-badge" id="r30Trig">Triggered: 0 / 0</div>
     </div>
     <div class="ret-grid">
@@ -451,10 +451,10 @@
     </div>
   </div>
 
-  <!-- Existing 50% Retracement Entry Box -->
+  <!-- 50% Retracement Entry Box (Same 24h) -->
   <div class="ret-box" id="ret50Box">
     <div class="ret-head">
-      <div class="ret-title">50% Retracement Entry (1 Lot BO + 1 Lot Add @ 50% • Same SL)</div>
+      <div class="ret-title">50% Retracement Entry (1 Lot BO + 1 Lot Add @ 50% • Same SL • Same 24h)</div>
       <div class="ret-badge" id="r50Trig">Triggered: 0 / 0</div>
     </div>
     <div class="ret-grid">
@@ -471,10 +471,10 @@
     </div>
   </div>
 
-  <!-- NEW: 30% Retracement — CTC target se pahele entry wala box (High Break / CALL Only) -->
+  <!-- 30% Retracement — CTC target se pahele entry wala box (High Break Only, Same 24h) -->
   <div class="ret-box ret-box-pre" id="pre30Box">
     <div class="ret-head">
-      <div class="ret-title">30% Retracement — CTC target se pahele entry wala box (High Break Only)</div>
+      <div class="ret-title">30% Retracement — CTC target se pahele entry wala box (High Break Only • Same 24h)</div>
       <div class="ret-badge ret-badge-lav" id="p30Trig">Triggered: 0 / 0</div>
     </div>
     <div class="ret-grid">
@@ -491,10 +491,10 @@
     </div>
   </div>
 
-  <!-- NEW: 50% Retracement — CTC target se pahele entry wala box (High Break Only) -->
+  <!-- 50% Retracement — CTC target se pahele entry wala box (High Break Only, Same 24h) -->
   <div class="ret-box ret-box-pre" id="pre50Box">
     <div class="ret-head">
-      <div class="ret-title">50% Retracement — CTC target se pahele entry wala box (High Break Only)</div>
+      <div class="ret-title">50% Retracement — CTC target se pahele entry wala box (High Break Only • Same 24h)</div>
       <div class="ret-badge ret-badge-lav" id="p50Trig">Triggered: 0 / 0</div>
     </div>
     <div class="ret-grid">
@@ -561,6 +561,12 @@ function parseCSV(text) {
     rows.push({ t: c[iT].trim(), o, h, l, c: cl, v: iV >= 0 ? (+c[iV] || 0) : 0 });
   }
   return rows;
+}
+
+function parseISTMs(tStr) {
+  const iso = tStr.replace(" ", "T");
+  const ms = Date.parse(iso);
+  return isNaN(ms) ? 0 : ms;
 }
 
 async function loadFromGitHub(symName, tf) {
@@ -699,7 +705,7 @@ function isTimeMatch(candleHHMM, refHHMM, tfMin) {
 }
 function fmtPts(v) { return (v >= 0 ? "+" : "") + v.toFixed(2); }
 
-function evalRetrace(rows, entryIdx, side, entryPrice, slInit, size, retFrac, preCtcHighBreakOnly = false) {
+function evalRetrace(rows, refTimeMs, entryIdx, side, entryPrice, slInit, size, retFrac, preCtcHighBreakOnly = false) {
   const retDist = size * retFrac;
   const addPrice = side === "CALL" ? entryPrice - retDist : entryPrice + retDist;
   const ctcPrice = side === "CALL" ? entryPrice + size * 0.5 : entryPrice - size * 0.5;
@@ -711,10 +717,11 @@ function evalRetrace(rows, entryIdx, side, entryPrice, slInit, size, retFrac, pr
   const t1Pts  = size * (1.0 + retFrac);
   const t2Pts  = size * (1.5 + retFrac);
 
-  // New box rule: ONLY High Break (CALL) allowed
   if (preCtcHighBreakOnly && side !== "CALL") {
     return { triggered: false, hitCtc: false, hitT1: false, hitT2: false, hitSl: false, slPts, ctcPts, t1Pts, t2Pts };
   }
+
+  const cutoffMs = refTimeMs + 24 * 3600 * 1000; // Same 24-hour window (before next day's 05:30 IST)
 
   let triggered = false;
   let ctcReached = false;
@@ -723,16 +730,21 @@ function evalRetrace(rows, entryIdx, side, entryPrice, slInit, size, retFrac, pr
 
   for (let k = entryIdx; k < rows.length; k++) {
     const bar = rows[k];
+    const barMs = parseISTMs(bar.t);
+    const inSame24h = (refTimeMs === 0 || barMs === 0) ? true : (barMs < cutoffMs);
+
     if (side === "CALL") {
-      // Strictly check retracement BEFORE CTC is ever hit
-      if (!triggered && !ctcReached && bar.l <= addPrice && bar.l > slInit) {
+      // Allow retracement trigger ONLY inside the same 24-hour window
+      if (!triggered && inSame24h && !ctcReached && bar.l <= addPrice && bar.l > slInit) {
         if (preCtcHighBreakOnly) {
-          // If same candle hits CTC too, skip for safety when checking strictly pre-CTC
           if (bar.h < ctcPrice) triggered = true;
         } else {
           triggered = true;
         }
       }
+      // If 24h passed and retracement never triggered, stop checking
+      if (!triggered && !inSame24h) break;
+
       if (bar.l <= activeSl) {
         if (!ctcReached) hitSl = true;
         break;
@@ -744,9 +756,13 @@ function evalRetrace(rows, entryIdx, side, entryPrice, slInit, size, retFrac, pr
       }
       if (triggered && bar.h >= t1Price) hitT1 = true;
       if (triggered && bar.h >= t2Price) { hitT2 = true; break; }
-      if (ctcReached && !triggered && preCtcHighBreakOnly) break; // CTC hit before retracement -> no entry
+      if (ctcReached && !triggered && preCtcHighBreakOnly) break;
     } else {
-      if (!triggered && !ctcReached && bar.h >= addPrice && bar.h < slInit) triggered = true;
+      if (!triggered && inSame24h && !ctcReached && bar.h >= addPrice && bar.h < slInit) {
+        triggered = true;
+      }
+      if (!triggered && !inSame24h) break;
+
       if (bar.h >= activeSl) { if (!ctcReached) hitSl = true; break; }
       if (!ctcReached && bar.l <= ctcPrice) {
         ctcReached = true;
@@ -868,10 +884,11 @@ function runBreakout530() {
       }
     }
 
-    const r30 = evalRetrace(curRows, entryIdx, side, entryPrice, slInit, size, 0.30, false);
-    const r50 = evalRetrace(curRows, entryIdx, side, entryPrice, slInit, size, 0.50, false);
-    const p30 = evalRetrace(curRows, entryIdx, side, entryPrice, slInit, size, 0.30, true);
-    const p50 = evalRetrace(curRows, entryIdx, side, entryPrice, slInit, size, 0.50, true);
+    const refTimeMs = parseISTMs(r.t);
+    const r30 = evalRetrace(curRows, refTimeMs, entryIdx, side, entryPrice, slInit, size, 0.30, false);
+    const r50 = evalRetrace(curRows, refTimeMs, entryIdx, side, entryPrice, slInit, size, 0.50, false);
+    const p30 = evalRetrace(curRows, refTimeMs, entryIdx, side, entryPrice, slInit, size, 0.30, true);
+    const p50 = evalRetrace(curRows, refTimeMs, entryIdx, side, entryPrice, slInit, size, 0.50, true);
     r30List.push(r30); r50List.push(r50);
     p30List.push(p30); p50List.push(p50);
 
