@@ -1,0 +1,120 @@
+name: Fetch Max Data All Timeframes IST
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '10 */2 * * *'
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install requests pandas
+
+      - name: Fetch Max Historical Data (All Timeframes, IST)
+        run: |
+          python - << 'EOF'
+          import requests, time
+          import pandas as pd
+          from datetime import datetime, timezone, timedelta
+
+          IST = timezone(timedelta(hours=5, minutes=30))
+
+          # App ke saare 10 timeframes -> Binance API intervals
+          TF_MAP = {
+              "1m": "1m",
+              "5m": "5m",
+              "15m": "15m",
+              "30m": "30m",
+              "1h": "1h",
+              "2h": "2h",
+              "4h": "4h",
+              "1d": "1d",
+              "1wk": "1w",
+              "1mo": "1M",
+          }
+
+          # Zyada se zyada data (1m/5m ke liye limit rakhi hai taaki workflow timeout na ho)
+          MAX_CANDLES = {
+              "1m": 15000,
+              "5m": 15000,
+              "15m": 20000,
+              "30m": 20000,
+              "1h": 50000,
+              "2h": 50000,
+              "4h": 50000,
+              "1d": 5000,
+              "1wk": 1000,
+              "1mo": 500,
+          }
+
+          SYMBOLS = {
+              "ETHUSD": "ETHUSDT",
+              "BTCUSD": "BTCUSDT",
+          }
+
+          def fetch_symbol_tf(out_sym, binance_sym, tf_name, interval, max_rows):
+              url = "https://api.binance.com/api/v3/klines"
+              end_time = None
+              all_rows = []
+              while len(all_rows) < max_rows:
+                  params = {"symbol": binance_sym, "interval": interval, "limit": 1000}
+                  if end_time:
+                      params["endTime"] = end_time
+                  try:
+                      r = requests.get(url, params=params, timeout=20)
+                      data = r.json()
+                      if not isinstance(data, list) or not data:
+                          break
+                  except Exception as e:
+                      print(f"Error {out_sym} {tf_name}: {e}")
+                      break
+                  all_rows = data + all_rows
+                  end_time = data[0][0] - 1
+                  if len(data) < 1000:
+                      break
+                  time.sleep(0.1)
+
+              if not all_rows:
+                  print(f"No data for {out_sym} {tf_name}")
+                  return
+
+              # Duplicate hata kar IST me convert karna
+              seen = {}
+              for k in all_rows:
+                  ts_ms = k[0]
+                  if ts_ms in seen:
+                      continue
+                  dt_ist = datetime.fromtimestamp(ts_ms / 1000, tz=timezone.utc).astimezone(IST)
+                  t_str = dt_ist.strftime("%Y-%m-%d %H:%M:%S")
+                  seen[ts_ms] = [t_str, float(k[1]), float(k[2]), float(k[3]), float(k[4]), float(k[5])]
+
+              sorted_rows = [seen[k] for k in sorted(seen.keys())]
+              df = pd.DataFrame(sorted_rows, columns=["time", "open", "high", "low", "close", "volume"])
+              fname = f"{out_sym}_{tf_name}_IST.csv"
+              df.to_csv(fname, index=False)
+              print(f"Saved {fname}: {len(df)} rows ({df['time'].iloc[0]} -> {df['time'].iloc[-1]})")
+
+          for out_sym, b_sym in SYMBOLS.items():
+              for tf_name, interval in TF_MAP.items():
+                  fetch_symbol_tf(out_sym, b_sym, tf_name, interval, MAX_CANDLES[tf_name])
+          EOF
+
+      - name: Commit all CSVs
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add *_IST.csv
+          git diff --cached --quiet || git commit -m "Update max IST data for all timeframes"
+          git push
