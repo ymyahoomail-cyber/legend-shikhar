@@ -835,7 +835,8 @@ function evalRetrace(rows, month, refTime, refTimeMs, entryIdx, side, entryPrice
   let hitCtc = false, hitT1 = false, hitT2 = false, hitSl = false;
   let activeSl = slInit;
 
-  for (let k = entryIdx; k < rows.length; k++) {
+  // Check retracement strictly AFTER the breakout candle (entryIdx + 1)
+  for (let k = entryIdx + 1; k < rows.length; k++) {
     const bar = rows[k];
     const barMs = parseISTMs(bar.t);
     const inSame24h = (refTimeMs === 0 || barMs === 0) ? true : (barMs < cutoffMs);
